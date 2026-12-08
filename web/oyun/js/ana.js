@@ -46,6 +46,7 @@ var MK = window.MK || (window.MK = {});
     el.innerHTML = `<div class="r-card"><div class="r-head">GÜN ${s.day} BİTTİ</div>` +
       `<div class="r-stars">${[0, 1, 2].map(i => `<i class="${i < s.stars ? "on" : ""}">★</i>`).join("")}</div>` +
       `<p>Servis: <b>${s.served}</b> · Kızıp giden: <b>${s.angry}</b></p><p>Kazanç: <b>₺${s.earned}</b> (bahşiş ₺${s.tips})</p>` +
+      `<p>Temizlenen parsel: <b>${s.cleaned}</b> · Kirli kalan: <b>${s.dirty}</b></p>` +
       `<p class="dim">Dekor ve genişletme için parayı harca, sonra yeni güne başla.</p>` +
       `<button class="btn go">Devam</button></div>`;
     el.classList.remove("hidden");
@@ -61,16 +62,16 @@ var MK = window.MK || (window.MK = {});
     const inMini = !!mini.scene, dek = MK.Dekor.active;
     $("b-open").classList.toggle("hidden", G.phase !== "prep" || dek || inMini);
     $("b-dekor").classList.toggle("hidden", G.phase !== "prep" || dek || inMini);
-    $("b-act").classList.toggle("hidden", inMini || dek || G.phase === "summary" || (G.phase === "prep" && !(MK.nearestTarget() || {}).st));
+    $("b-act").classList.toggle("hidden", inMini || dek || G.phase === "summary" || (G.phase === "prep" && !((MK.nearestTarget() || {}).st || (MK.nearestTarget() || {}).type === "kir")));
     const hands = !inMini && !dek && !!G.worker.hand;
     $("b-drop").classList.toggle("hidden", !hands); $("b-trash").classList.toggle("hidden", !hands);
     $("hud").classList.toggle("dimmed", inMini); $("h-time").classList.toggle("dimmed", inMini);
-    const lock = $("lock"), lvl = (s.roomW - 12) / 4, cost = MK.CFG.expandCost[lvl];
-    lock.classList.toggle("hidden", inMini || s.roomW >= MK.COLS);
-    if (s.roomW < MK.COLS) {
+    const lock = $("lock"), cost = MK.parcelCost(), more = s.roomW < MK.COLS && MK.buyableList().length > 0;
+    lock.classList.toggle("hidden", inMini || !more);
+    if (more) {
       const [lx, ly] = MK.Iso.on ? MK.Iso.screen(s.roomW + 2, MK.ROWS / 2) : [MK.FX + s.roomW * MK.TILE + (MK.COLS - s.roomW) * MK.TILE / 2, MK.FY + MK.ROWS * MK.TILE / 2];
       lock.style.left = lx / MK.W * 100 + "%"; lock.style.top = ly / MK.H * 100 + "%";
-      lock.innerHTML = `🔒 Genişletilebilir alan<small>${MK.CFG.freeMode ? "deneme: ücretsiz" : "₺" + cost}</small>`;
+      lock.innerHTML = `🔒 Genişletilebilir alan<small>${MK.CFG.freeMode ? "deneme: ücretsiz" : "parsel ₺" + cost}</small>`;
     }
   }
   MK.hud = hud;
@@ -93,8 +94,8 @@ var MK = window.MK || (window.MK = {});
     const tg = MK.nearestTarget();
     const lab = MK.actionLabel(tg);
     $("b-act").textContent = lab || "—";
-    $("b-act").classList.toggle("ready", lab === "Servis et" || lab === "Çay doldur" || lab === "Tost yap" || lab.endsWith(" dene") || lab.startsWith("Al:"));
-    $("b-act").classList.toggle("hidden", !!mini.scene || MK.Dekor.active || G.phase === "summary" || (G.phase === "prep" && !(tg && tg.st)));
+    $("b-act").classList.toggle("ready", lab === "Servis et" || lab === "Çay doldur" || lab === "Tost yap" || lab.endsWith(" dene") || lab.startsWith("Al:") || lab === "Temizle");
+    $("b-act").classList.toggle("hidden", !!mini.scene || MK.Dekor.active || G.phase === "summary" || (G.phase === "prep" && !(tg && (tg.st || tg.type === "kir"))));
     const hands = !mini.scene && !MK.Dekor.active && !!G.worker.hand;
     $("b-drop").classList.toggle("hidden", !hands); $("b-trash").classList.toggle("hidden", !hands);
   }
@@ -137,7 +138,8 @@ var MK = window.MK || (window.MK = {});
       objClick = { obj: under.obj, t: now };
     } else objClick = null;
     for (const tg of MK.targets()) {
-      const hit = tg.type === "station" ? c >= tg.st.col && c < tg.st.col + 3 && r >= tg.st.row - 2 && r <= tg.st.row + 1
+      const hit = tg.type === "station" ? c >= tg.st.col && c < tg.st.col + 2 && r >= tg.st.row - 1 && r <= tg.st.row
+        : tg.type === "kir" ? c === tg.c && r === tg.r
         : c >= tg.box.x0 && c <= tg.box.x1 && r >= tg.box.y0 && r <= tg.box.y1;
       if (hit) { if (!MK.goAndUse(tg)) MK.toast("Oraya yol yok"); return; }
     }
@@ -202,10 +204,12 @@ var MK = window.MK || (window.MK = {});
     paused = true;
     const sim = s => { for (let i = 0; i < s * 20; i++) MK.update(0.05); };
     const fill = () => { MK.openShop(); sim(26); };
+    if (demo === "kir") { fill(); [[3, 3, 0.3], [4, 3, 0.6], [5, 7, 0.9], [9, 2, 0.5], [2, 7, 0.95], [10, 9, 0.35], [6, 10, 0.8]].forEach(([c, r, v]) => MK.soil(c, r, v)); }
     if (demo === "sohbet") { fill(); G.customers.forEach((cu, i) => { cu.delay = 0; cu.say = { text: MK.LAF.masa[i * 5 % MK.LAF.masa.length], t: 99 }; }); }
     if (demo === "salon") { fill(); G.worker.hand = { kind: "cay", variant: G.customers[0] ? G.customers[0].order.variant : "Demli", stars: 3 }; G.worker.x = 300; G.worker.y = 214; G.worker.dir = "right"; }
     if (demo === "buyuk") {
-      const s = G.save; s.roomW = 24; s.floor = "dama"; s.wall = "yesil"; s.money = 1840;
+      const s = G.save; s.floor = "dama"; s.wall = "yesil"; s.money = 1840; MK.ownAll();
+      for (const k in s.parcels) { const [c, r] = k.split(",").map(Number); s.parcels[k] = (c + r) % 7 === 0 ? "parke" : "dama"; }
       MK.addSet(13, 4, { carpet: "mavi", table: "koyu", chair: "hasir" }); MK.addSet(17, 4, { carpet: "yesil", table: "mermer", chair: "kirmizi" });
       MK.addSet(13, 8, { carpet: "mavi", table: "koyu", chair: "hasir" }); MK.addSet(6, 8, { carpet: "yesil", table: "cuha", chair: "thonet" });
       s.carpets.push({ x: 18, y: 7, rot: 1, kind: "kirmizi" }); s.tables.push({ x: 19, y: 8, rot: 1, kind: "cuha" });
@@ -302,8 +306,17 @@ var MK = window.MK || (window.MK = {});
     MK.Dekor.open(); MK.Dekor.tab = "zemin"; MK.Dekor.render();
     document.querySelectorAll("#dekor .d-item")[1].click();
     ok("zemin satın al", G.save.floor === "dama" && G.save.owned.dama);
-    MK.Dekor.tab = "genislet"; MK.Dekor.render(); document.querySelector("#dekor .d-item").click();
-    ok("genişlet", G.save.roomW === 16);
+    MK.Dekor.tab = "zemin"; MK.Dekor.render(); document.querySelectorAll("#dekor .d-item")[1].click();
+    const DKp = MK.Dekor, paint = (c, r) => { DKp.pointer(MK.FX + c * T + 4, MK.FY + r * T + 4, true); DKp.release(); };
+    G.save.floor = "parke"; G.save.parcels["3,3"] = "parke"; G.save.floor = "dama"; DKp.pick = "dama"; paint(3, 3);
+    ok("parsele zemin döşe", G.save.parcels["3,3"] === "dama" && G.save.parcels["3,4"] !== undefined);
+    const m0 = G.save.money; MK.Dekor.tab = "genislet"; MK.Dekor.render();
+    DKp.pointer(MK.FX + 20 * T + 4, MK.FY + 3 * T + 4, true); DKp.release();
+    ok("bitişik olmayan parsel alınmaz", !MK.owns(20, 3) && G.save.money === m0);
+    DKp.pointer(MK.FX + 12 * T + 4, MK.FY + 3 * T + 4, true); DKp.release();
+    ok("bitişik parsel al", MK.owns(12, 3) && G.save.money === m0 - MK.CFG.parcelCost[0], G.save.money);
+    for (let i = 0; i < 4; i++) { MK.Dekor.render(); document.querySelector("#dekor .d-item").click(); }
+    ok("genişlet (sütun sütun)", G.save.roomW === 16 && [...Array(12).keys()].every(r => MK.owns(15, r)), G.save.roomW);
     const DK = MK.Dekor, at = (c, r) => { DK.lastClick = null; DK.pointer(MK.FX + c * T + 4, MK.FY + r * T + 4, true); DK.release(); };
     const dbl = (c, r) => { DK.lastClick = null; const p = [MK.FX + c * T + 4, MK.FY + r * T + 4]; DK.pointer(...p, true); DK.release(); DK.pointer(...p, true); DK.release(); };
     const items = () => [...document.querySelectorAll("#dekor .d-item")], byText = t => items().find(b => b.textContent.startsWith(t));
@@ -336,9 +349,9 @@ var MK = window.MK || (window.MK = {});
     DK.wheel(MK.FX + 12 * T + 4, MK.FY + 5 * T + 4, 1); const d1 = ch12.dir; DK.wheel(MK.FX + 12 * T + 4, MK.FY + 5 * T + 4, -1);
     ok("tekerlek: sandalye 4 yön", d1 === "d" && ch12.dir === "r");
     DK.rotate(); DK.select(null, null);
-    dbl(2, 1); ok("çay ocağını kaldır", DK.moving === MK.STATIONS[0] && DK.movingType === "station");
-    at(13, 1); ok("çay ocağını taşı", MK.STATIONS[0].col === 12 && G.grid[0][12] === 2 && G.grid[1][2] === 0 && MK.targets().find(t => t.key === "scay").tiles.length === 3);
-    dbl(13, 1); at(4, 7); ok("tezgâh eşyaya çakışmaz (taşıma sürer)", !!DK.moving && MK.STATIONS[0].col === 12);
+    dbl(1, 0); ok("çay ocağını kaldır", DK.moving === MK.STATIONS[0] && DK.movingType === "station");
+    at(12, 0); ok("çay ocağını taşı", MK.STATIONS[0].col === 12 && G.grid[0][12] === 2 && G.grid[0][13] === 2 && G.grid[0][1] === 0 && MK.targets().find(t => t.key === "scay").tiles.length === 2);
+    dbl(12, 0); at(2, 8); ok("tezgâh eşyaya çakışmaz (taşıma sürer)", !!DK.moving && MK.STATIONS[0].col === 12);
     if (DK.moving) DK.cancelMove();
     ok("kayıtta tezgâh yeri", G.save.stations[0].col === MK.STATIONS[0].col);
     DK.tab = "hali"; DK.render(); items()[0].click(); const nc = G.save.carpets.length; at(12, 4);
@@ -374,6 +387,10 @@ var MK = window.MK || (window.MK = {});
       MK.Dekor.cancelMove();
     }
     MK.Iso.on = false; MK.Dekor.close(); MK.draw(performance.now());
+    // Kir: parsel kirlenir, garson temizler
+    { G.worker.hand = null; const [kc, kr] = MK.tileOf(G.worker.x, G.worker.y); MK.soil(kc, kr, 0.6);
+      const kt = MK.nearestTarget(); ok("kirli parsel hedef", kt && kt.type === "kir" && MK.actionLabel(kt) === "Temizle");
+      MK.use(kt); ok("temizle", MK.dirtAt(kc, kr) === 0); }
     // Dekor kapalıyken çift tık: hızlı taşıma, koyunca dekor kapanır
     { const ch = G.save.chairs.find(k => MK.canPlace("chair", { ...k, x: 10, y: 9 }, k)), X = MK.FX + ch.x * T + 16, Y = MK.FY + ch.y * T + 20;
       fire("pointerdown", X, Y); up(X, Y); fire("pointerdown", X, Y); up(X, Y);

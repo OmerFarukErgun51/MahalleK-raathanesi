@@ -23,7 +23,6 @@ var MK = window.MK || (window.MK = {});
   const TYPE_NAME = { table: "Masa", chair: "Sandalye", carpet: "Halı" };
   const CHAIR_DIRS = ["r", "d", "l", "u"];
   const free = () => MK.CFG.freeMode;
-  const expandCost = lvl => MK.CFG.expandCost[lvl] == null ? null : free() ? 0 : MK.CFG.expandCost[lvl];
   const priceTag = n => n ? "₺" + n : "ücretsiz";
   const placeCost = (o, id) => free() ? 0 : Math.max(o.base, Math.round((o.cat()[id] || {}).price / 2) || 0);
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -161,16 +160,22 @@ var MK = window.MK || (window.MK = {});
     const howTo = "Salondaki eşyaya dokun: seç · çift tıkla: taşı · tekerlek: döndür";
 
     if (D.tab === "genislet") {
-      const lvl = (s.roomW - 12) / 4, cost = expandCost(lvl);
-      if (cost == null) hint.textContent = "Dükkân en büyük hâlinde";
-      else {
-        hint.textContent = `Salonu 4 sütun genişlet (${s.roomW} → ${s.roomW + 4})`;
-        const b = btn(`<span>Duvarı yık, alanı büyüt</span><b>${priceTag(cost)}</b>`, () => {
-          if (s.money < cost) return;
-          s.money -= cost; s.roomW += 4; changed(); MK.toast("Salon genişledi!"); render();
-        });
+      const cost = MK.parcelCost(), left = MK.buyableList().length;
+      hint.textContent = left ? `Parsel ${priceTag(cost)} · ${MK.parcelList().length} parsel` : "Dükkân en büyük hâlinde";
+      if (left) {
+        const b = btn(`<span>Sağa 1 sütun</span><b>${priceTag(cost)} / parsel</b>`, () => { if (MK.buyColumn()) { changed(); render(); } else MK.toast("Paran yetmiyor"); });
         b.disabled = s.money < cost;
       }
+    } else if (D.tab === "zemin") {
+      hint.textContent = D.selType === "station" ? `${D.sel.name} seçili` : "";
+      Object.entries(MK.FLOORS).forEach(([id, it]) => {
+        const cur = D.pick === id, b = el("button", "d-item" + (cur ? " on" : ""));
+        b.append(preview("zemin", id), el("span", null, it.name), el("b", null, own(id, it.price) ? "sende var" : "₺" + it.price));
+        b.onclick = () => { if (!buy(id, it.price, it.name)) return; s.floor = id; D.sel = null; D.selType = null; D.pick = D.pick === id ? null : id; MK.store(); render(); };
+        items.append(b);
+      });
+      btn("<span>Hepsine döşe</span>", () => { MK.parcelList().forEach(([c, r]) => MK.paintParcel(c, r)); MK.store(); render(); });
+      if (D.selType === "station") btn("<span>Seçimi bırak</span>", () => D.select(null, null));
     } else if (D.tab === "sus") {
       hint.textContent = D.pick === "kaldir" ? "Kaldırmak için duvardaki süse dokun" : D.pick ? "Duvarda bir yere dokun, oraya asılır" : "Bir süs seç, sonra duvarda yerine dokun";
       Object.entries(MK.WALL_DECOS).forEach(([id, it]) => {
@@ -205,7 +210,7 @@ var MK = window.MK || (window.MK = {});
         btn("<span>Seçimi bırak</span>", () => D.select(null, null));
       }
     } else {
-      const map = { zemin: [MK.FLOORS, "floor"], duvar: [MK.WALLS, "wall"] }, [cat, field] = map[D.tab];
+      const map = { duvar: [MK.WALLS, "wall"] }, [cat, field] = map[D.tab];
       hint.textContent = D.selType === "station" ? `${D.sel.name} seçili · basılı tutup sürükle ya da çift tıkla, yerini değiştir` : "Seçince bütün salona uygulanır · " + howTo;
       Object.entries(cat).forEach(([id, it]) => {
         const cur = s[field] === id, b = el("button", "d-item" + (cur ? " on" : ""));
@@ -232,7 +237,7 @@ var MK = window.MK || (window.MK = {});
   D.objectAt = objectAt;
   // Ekranda görünen eşyaya göre seçim (eşyalar yerden yüksek çizilir; zemindeki kareye bakmak üstüne tıklamayı kaçırır).
   // sx, sy: kanvas koordinatı (görünüme göre). Önde duran eşya kazanır; halı ancak üstünde başka eşya yoksa seçilir.
-  const HEIGHT = { chair: 30, table: 24, station: 44, carpet: 0 }, TOP_LIFT = { chair: 22, table: 10, station: 0, carpet: 0 };
+  const HEIGHT = { chair: 30, table: 24, station: 44, carpet: 0 }, TOP_LIFT = { chair: 22, table: 10, station: 28, carpet: 0 };
   const PRIO = { chair: 3, table: 2, station: 1, carpet: 0 };
   const INSET = { chair: 0.18, table: 0.06, station: 0.05, carpet: 0 };
   function hull(p) { // dışbükey zarf (monotone chain)
@@ -275,7 +280,11 @@ var MK = window.MK || (window.MK = {});
     const c = Math.floor((px - FX) / T), r = Math.floor((py - FY) / T), s = G.save;
     if (sx == null) { sx = px; sy = py; } // üstten görünümde kanvas = üstten piksel
     D.hover = [c, r]; D.hoverPx = [px, py]; D.hoverScr = [sx, sy];
-    if (!down) return;
+    if (!down) { // basılı sürükleme: parsel parsel döşe / satın al
+      if (D.painting && D.tab === "zemin" && D.pick) MK.paintParcel(c, r);
+      if (D.painting && D.tab === "genislet" && MK.buyable(c, r) && MK.buyParcel(c, r, true)) { changed(); render(); }
+      return;
+    }
     if (D.tab === "sus" && py < FY) {
       const i = Math.floor((px - FX) / MK.WALL_SLOT);
       if (!D.pick || i < 0 || i >= s.roomW / 2) return;
@@ -283,6 +292,8 @@ var MK = window.MK || (window.MK = {});
       return;
     }
     if (D.moving) { placeMoving(c, r); return; }
+    if (D.tab === "genislet") { D.painting = true; if (MK.buyable(c, r) && MK.buyParcel(c, r)) { changed(); render(); } return; }
+    if (D.tab === "zemin" && D.pick && MK.owns(c, r)) { D.painting = true; MK.paintParcel(c, r); return; }
     const under = pickAt(sx, sy);
     if (under) {
       const now = performance.now(), lc = D.lastClick;
@@ -316,6 +327,7 @@ var MK = window.MK || (window.MK = {});
     }
   };
   D.release = function () {
+    if (D.painting) { D.painting = false; MK.store(); }
     const d = D.drag; D.drag = null;
     if (!d || !d.moved) return;
     placeMoving(...D.hover);
@@ -353,9 +365,9 @@ var MK = window.MK || (window.MK = {});
   D.overlay = function (c) {
     const s = G.save;
     placeBar();
-    c.fillStyle = "rgba(255,255,255,.06)";
-    for (let col = 0; col <= s.roomW; col++) c.fillRect(FX + col * T, FY, 1, MK.ROWS * T);
-    for (let r = 0; r <= MK.ROWS; r++) c.fillRect(FX, FY + r * T, s.roomW * T, 1);
+    // Parsel ızgarası (sadece dekor modunda): sahip olunan her parselin kenarı
+    c.fillStyle = "rgba(255,255,255,.07)";
+    for (const [pc, pr] of MK.parcelList()) { c.fillRect(FX + pc * T, FY + pr * T, T, 1); c.fillRect(FX + pc * T, FY + pr * T, 1, T); }
     const frame = (rect, col, lw = 1) => { c.lineWidth = lw; c.strokeStyle = col; c.strokeRect(rect[0] + lw / 2, rect[1] + lw / 2, rect[2] - lw, rect[3] - lw); c.lineWidth = 1; };
     if (D.tab === "sus") {
       for (let i = 0; i < s.roomW / 2; i++) {
@@ -363,7 +375,11 @@ var MK = window.MK || (window.MK = {});
         frame([x + 4, 8, MK.WALL_SLOT - 8, 58], hov && D.pick ? "#f2c66d" : "rgba(255,255,255,.25)", hov ? 2 : 1);
       }
     }
-    if (D.tab === "genislet" && s.roomW < MK.COLS) { c.fillStyle = "rgba(242,198,109,.18)"; c.fillRect(FX + s.roomW * T, FY, 4 * T, MK.ROWS * T); frame([FX + s.roomW * T, FY, 4 * T, MK.ROWS * T], "#f2c66d"); }
+    if (D.tab === "genislet") for (const [pc, pr] of MK.buyableList()) {
+      const hov = D.hover && D.hover[0] === pc && D.hover[1] === pr;
+      c.fillStyle = hov ? "rgba(242,198,109,.4)" : "rgba(242,198,109,.16)"; c.fillRect(FX + pc * T + 1, FY + pr * T + 1, T - 2, T - 2);
+    }
+    if (D.tab === "zemin" && D.pick && D.hover && MK.owns(...D.hover)) frame([FX + D.hover[0] * T, FY + D.hover[1] * T, T, T], "#f2c66d", 2);
     // Bütün taşınabilir eşyaların ince çerçevesi; seçili olan kalın
     const o = OBJ[D.tab];
     if (o) o.list().forEach(x => frame(fpRect(o.type, x), "rgba(255,255,255,.18)"));
@@ -377,7 +393,7 @@ var MK = window.MK || (window.MK = {});
       const ok = MK.canPlace(type, cd, D.moving), rect = fpRect(type, type === "station" ? cd : cd);
       c.globalAlpha = 0.7; drawGhost(c, type, D.moving, x, y); c.globalAlpha = 1;
       c.fillStyle = ok ? "rgba(95,191,90,.25)" : "rgba(217,69,47,.35)"; c.fillRect(...rect); frame(rect, ok ? "#5fbf5a" : "#d9452f", 2);
-      if (type === "station") { c.fillStyle = ok ? "rgba(95,191,90,.15)" : "rgba(217,69,47,.2)"; c.fillRect(FX + x * T, FY + (y + 2) * T, 3 * T, T); } // servis sırası
+      if (type === "station") { c.fillStyle = ok ? "rgba(95,191,90,.15)" : "rgba(217,69,47,.2)"; c.fillRect(FX + x * T, FY + (y + 1) * T, 2 * T, T); } // servis sırası
       if (type === "chair") { const [fx, fy] = MK.chairFacing(cd); c.fillStyle = ok ? "#5fbf5a" : "#d9452f"; c.fillRect(FX + fx * T + 13, FY + fy * T + 13, 6, 6); }
       return;
     }

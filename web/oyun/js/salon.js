@@ -10,7 +10,10 @@ var MK = window.MK || (window.MK = {});
     walkSpeed: 80, workerSpeed: 150,
     price: { cay: 10, tost: 35 }, tipPerStar: { cay: 3, tost: 7 },
     teaChance: 0.62, dropSlots: 2,
-    expandCost: [500, 900, 1500], tableCost: 220, startMoney: 120,
+    parcelCost: [20, 1], // parsel (1x1 kare) fiyatı: 20 + başlangıçtaki 144 parselden sonraki her parsel için +1
+    tableCost: 220, startMoney: 120,
+    // Kir: saniyede artış (oturan sandalyesi, masası, yürüyen), yemekte dökülme [olasılık, miktar], görünme eşiği, sabır cezası
+    dirt: { sit: 0.012, table: 0.005, walk: 0.003, spill: [0.35, 0.4], show: 0.15, patience: 0.8 },
     freeMode: true, // DENEME: tüm dekor, masa ve genişletme bedava. Ekonomiyi açmak için false yap.
   };
   const TEA = MK.TEA_TYPES = [{ name: "Açık", r: 0.22 }, { name: "Tavşan kanı", r: 0.35 }, { name: "Demli", r: 0.5 }];
@@ -19,10 +22,10 @@ var MK = window.MK || (window.MK = {});
     "Karışık": ["ekmek", "kasar", "sucuk", "kasar", "ekmek"],
     "Domatesli": ["ekmek", "kasar", "domates", "ekmek"],
   };
-  // Tezgâhlar 3x2 karo; önlerindeki sıra (row+2) servis yeri, boş kalmalı. Yerleri kayıtta (dekorda taşınabilir).
+  // Tezgâhlar 2x1 parsel; önlerindeki sıra (row+1) servis yeri, boş kalmalı. Yerleri kayıtta (dekorda taşınabilir).
   const DEFAULT_STATIONS = [
     { kind: "cay", name: "Çay ocağı", col: 1, row: 0 },
-    { kind: "tost", name: "Tost tezgâhı", col: 6, row: 0 },
+    { kind: "tost", name: "Tost tezgâhı", col: 5, row: 0 },
   ];
   MK.STATIONS = DEFAULT_STATIONS.map(o => ({ ...o }));
   function bindStations(s) { if (!s.stations) s.stations = DEFAULT_STATIONS.map(o => ({ ...o })); MK.STATIONS = s.stations; }
@@ -37,12 +40,50 @@ var MK = window.MK || (window.MK = {});
     for (const [dx, dy, dir] of [[0, 1, "r"], [3, 1, "l"], [1, 0, "d"], [2, 2, "u"]]) s.chairs.push({ x: x + dx, y: y + dy, dir, kind: k.chair || "ahsap" });
   }
   MK.addSet = (x, y, k) => { addSet(G.save, x, y, k); rebuildGrid(); };
+
+  // --- Parseller: 1 parsel = 1 kare. Dükkân sahip olunan parsellerdir; her parselin kendi zemini var ---
+  const pkey = MK.pkey = (c, r) => c + "," + r;
+  MK.owns = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && !!G.save.parcels[pkey(c, r)];
+  MK.floorAt = (c, r) => G.save.parcels[pkey(c, r)] || G.save.floor;
+  MK.parcelList = () => Object.keys(G.save.parcels).map(k => k.split(",").map(Number));
+  // Sahip olunan alanın kapsayan dikdörtgeni (duvarlar, duvar süsü yuvaları buna göre)
+  function syncRoom(s) {
+    const ps = Object.keys(s.parcels).map(k => k.split(",").map(Number));
+    s.roomW = Math.max(...ps.map(p => p[0])) + 1; s.roomH = Math.max(...ps.map(p => p[1])) + 1;
+  }
+  MK.buyable = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && !MK.owns(c, r) &&
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => MK.owns(c + dc, r + dr));
+  MK.buyableList = () => { const out = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (MK.buyable(c, r)) out.push([c, r]); return out; };
+  MK.parcelCost = () => CFG.freeMode ? 0 : CFG.parcelCost[0] + CFG.parcelCost[1] * Math.max(0, MK.parcelList().length - 144);
+  MK.buyParcel = function (c, r, quiet) {
+    const s = G.save, cost = MK.parcelCost();
+    if (!MK.buyable(c, r)) { if (!quiet) MK.toast("Sadece dükkâna bitişik parsel alınır"); return false; }
+    if (s.money < cost) { if (!quiet) MK.toast("Paran yetmiyor"); return false; }
+    s.money -= cost; s.parcels[pkey(c, r)] = s.floor; syncRoom(s); rebuildGrid(); MK.store(); return true;
+  };
+  // Sağdaki ilk eksik sütunu tamamla
+  MK.buyColumn = function () {
+    let c = 0; while (c < COLS && [...Array(ROWS).keys()].every(r => MK.owns(c, r))) c++;
+    if (c >= COLS) return 0;
+    let n = 0, prog = true;
+    while (prog) { prog = false; for (let r = 0; r < ROWS; r++) if (MK.buyable(c, r) && MK.buyParcel(c, r, true)) { n++; prog = true; } }
+    return n;
+  };
+  MK.ownAll = () => { const s = G.save; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!s.parcels[pkey(c, r)]) s.parcels[pkey(c, r)] = s.floor; syncRoom(s); rebuildGrid(); };
+  MK.paintParcel = function (c, r) {
+    const s = G.save, k = pkey(c, r);
+    if (!MK.owns(c, r) || s.parcels[k] === s.floor) return false;
+    s.parcels[k] = s.floor; G.version++; return true;
+  };
+
   function freshSave() {
     const s = {
-      v: 3, money: CFG.startMoney, day: 1, lastStars: 0, roomW: 12, floor: "parke", wall: "cini",
+      v: 4, money: CFG.startMoney, day: 1, lastStars: 0, floor: "parke", wall: "cini", parcels: {}, dirt: {},
       owned: { parke: 1, cini: 1, kirmizi: 1, yok: 1, ahsap: 1, "c-ahsap": 1, "w-hat": 1 },
       wallDeco: defaultDeco(), tables: [], chairs: [], carpets: [],
     };
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < 12; c++) s.parcels[pkey(c, r)] = "parke"; // başlangıç: 12x12 parsel
+    syncRoom(s);
     addSet(s, 1, 4); addSet(s, 6, 4); addSet(s, 1, 8);
     return s;
   }
@@ -54,20 +95,26 @@ var MK = window.MK || (window.MK = {});
       const old = s.tables || []; Object.assign(s, { v: 3, tables: [], chairs: [], carpets: [], wallDeco: defaultDeco() });
       old.forEach(t => addSet(s, t.x, t.y, { carpet: t.carpet, table: t.table, chair: t.chair }));
     }
-    if (!s || s.v !== 3) s = freshSave();
+    if (s && s.v === 3) { // tek parça salon -> parseller (aynı zemin); tezgâhlar 2x1 oldu, varsayılan yerlerine
+      s.v = 4; s.parcels = {}; s.dirt = {}; s.stations = null;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < Math.min(s.roomW || 12, COLS); c++) s.parcels[pkey(c, r)] = s.floor || "parke";
+    }
+    if (!s || s.v !== 4 || !Object.keys(s.parcels || {}).length) s = freshSave();
     if (!s.wallDeco) s.wallDeco = defaultDeco();
-    // Salon ölçüsü küçüldüyse taşan eşyaları at
-    s.roomW = Math.min(s.roomW, COLS);
-    const inside = (type, o) => MK.footprint(type, o).every(([c, r]) => c < s.roomW && r <= ROWS - 2);
+    if (!s.dirt) s.dirt = {};
+    syncRoom(s); G.save = s;
+    // Sahip olunmayan alana taşan eşyaları at
+    const inside = (type, o) => MK.footprint(type, o).every(([c, r]) => MK.owns(c, r) && r <= ROWS - 2);
     s.tables = s.tables.filter(o => inside("table", o)); s.chairs = s.chairs.filter(o => inside("chair", o)); s.carpets = s.carpets.filter(o => inside("carpet", o));
-    bindStations(s); s.stations = s.stations.filter(st => st.col + 3 <= s.roomW); bindStations(s);
-    G.save = s; resetDay(); G.version++;
+    bindStations(s);
+    if (!s.stations.every(st => [...stationTiles(st), ...serviceTiles(st)].every(([c, r]) => MK.owns(c, r)))) s.stations = null;
+    bindStations(s); resetDay(); G.version++;
   };
   MK.store = function () { try { localStorage.setItem("mk_save", JSON.stringify(G.save)); } catch (e) { } };
   MK.resetSave = function () { G.save = freshSave(); bindStations(G.save); MK.store(); resetDay(); G.version++; };
 
   function resetDay() {
-    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0 });
+    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0 });
     G.worker = { x: FX + 5 * T + 16, y: FY + 3 * T + 22, dir: "down", walk: 0, hand: null, path: null, then: null };
     rebuildGrid();
   }
@@ -82,8 +129,8 @@ var MK = window.MK || (window.MK = {});
   const carpetSize = k => k.rot ? [3, 4] : [4, 3];
   MK.carpetSize = carpetSize;
   MK.chairFacing = ch => [ch.x + FACE[ch.dir][0], ch.y + FACE[ch.dir][1]];
-  const stationTiles = MK.stationTiles = st => { const out = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) out.push([st.col + c, st.row + r]); return out; };
-  const serviceTiles = st => [[st.col, st.row + 2], [st.col + 1, st.row + 2], [st.col + 2, st.row + 2]];
+  const stationTiles = MK.stationTiles = st => [[st.col, st.row], [st.col + 1, st.row]];
+  const serviceTiles = st => [[st.col, st.row + 1], [st.col + 1, st.row + 1]];
   MK.footprint = function (type, o) {
     if (type === "table") return tableTiles(o);
     if (type === "station") return stationTiles({ col: o.x, row: o.y });
@@ -105,21 +152,22 @@ var MK = window.MK || (window.MK = {});
   };
   function rebuildGrid() {
     const s = G.save, g = [];
-    for (let r = 0; r < ROWS; r++) { g.push([]); for (let c = 0; c < COLS; c++) g[r].push(c < s.roomW ? 0 : 1); }
-    for (const st of MK.STATIONS) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) g[st.row + r][st.col + c] = 2;
+    for (let r = 0; r < ROWS; r++) { g.push([]); for (let c = 0; c < COLS; c++) g[r].push(MK.owns(c, r) ? 0 : 1); }
+    for (const st of MK.STATIONS) for (const [c, r] of stationTiles(st)) g[r][c] = 2;
     for (const t of s.tables) for (const [c, r] of tableTiles(t)) if (g[r]) g[r][c] = 3;
     for (const ch of s.chairs) if (g[ch.y]) g[ch.y][ch.x] = 4;
     G.grid = g; G.version++;
   }
   MK.rebuildGrid = rebuildGrid;
-  G.door = () => ({ col: G.save.roomW - 2, row: ROWS - 1 });
+  // Kapı: en alt sıradaki en sağ parselin bir solu
+  G.door = () => { let c = COLS - 1; while (c > 0 && !MK.owns(c, ROWS - 1)) c--; return { col: Math.max(0, c - 1), row: ROWS - 1 }; };
 
   // Yerleştirilebilir mi? Salonun içinde, son sıra (kapı yolu) boş; tezgâhların üstü ve önündeki servis sırası boş kalır.
   // Tezgâh için o = { x: col, y: row } (eşya gibi), ignore = taşınan tezgâhın kendisi.
   MK.canPlace = function (type, o, ignore) {
     const s = G.save, tiles = MK.footprint(type, o);
     const extra = type === "station" ? serviceTiles({ col: o.x, row: o.y }) : [];
-    for (const [c, r] of [...tiles, ...extra]) if (c < 0 || c >= s.roomW || r < 0 || r > ROWS - 2) return false;
+    for (const [c, r] of [...tiles, ...extra]) if (!MK.owns(c, r) || r > ROWS - 2) return false;
     const hit = (list, mine = tiles) => mine.some(([c, r]) => list.some(([x, y]) => x === c && y === r));
     if (type === "carpet") return !s.carpets.some(k => k !== ignore && hit(MK.footprint("carpet", k)));
     const furn = [...s.tables.filter(t => t !== ignore).flatMap(tableTiles), ...s.chairs.filter(ch => ch !== ignore).map(ch => [ch.x, ch.y])];
@@ -185,16 +233,47 @@ var MK = window.MK || (window.MK = {});
     ent.x += dx / d * stepLen; ent.y += dy / d * stepLen; return false;
   }
 
+  // --- Kir ---
+  MK.dirtAt = (c, r) => G.save.dirt[pkey(c, r)] || 0;
+  function soil(c, r, a) { if (!MK.owns(c, r)) return; const k = pkey(c, r); G.save.dirt[k] = Math.min(1, (G.save.dirt[k] || 0) + a); }
+  MK.soil = soil;
+  MK.clean = function (c, r) {
+    const k = pkey(c, r); if (!G.save.dirt[k]) return false;
+    delete G.save.dirt[k]; G.cleaned = (G.cleaned || 0) + 1;
+    MK.float(FX + c * T + 16, FY + r * T, "✨", "#fff6c8"); return true;
+  };
+  MK.dirtyCount = () => Object.values(G.save.dirt).filter(v => v >= CFG.dirt.show).length;
+  // Masa çevresinin ortalama kiri (sabrı etkiler)
+  function tableDirt(ti) {
+    const b = MK.tableBox(ti); let sum = 0, n = 0;
+    for (let c = b.x0 - 1; c <= b.x1 + 1; c++) for (let r = b.y0 - 1; r <= b.y1 + 1; r++) { sum += MK.dirtAt(c, r); n++; }
+    return n ? sum / n : 0;
+  }
+  function dirtTick(c, dt) {
+    const D = CFG.dirt;
+    if (SITTING.includes(c.state)) {
+      const ch = G.save.chairs[c.seat]; if (ch) soil(ch.x, ch.y, D.sit * dt);
+      const t = G.save.tables[c.table]; if (t) for (const [x, y] of tableTiles(t)) soil(x, y, D.table * dt);
+    } else if (c.state === "in" || c.state === "out") { const [x, y] = tileOf(c.x, c.y); soil(x, y, D.walk * dt); }
+  }
+  function spill(c) {
+    const t = G.save.tables[c.table]; if (!t || Math.random() >= CFG.dirt.spill[0]) return;
+    const b = MK.tableBox(c.table), opts = [];
+    for (let x = b.x0 - 1; x <= b.x1 + 1; x++) for (let y = b.y0 - 1; y <= b.y1 + 1; y++) if (MK.owns(x, y)) opts.push([x, y]);
+    const [x, y] = opts[Math.floor(Math.random() * opts.length)]; soil(x, y, CFG.dirt.spill[1]);
+  }
+
   function updateCustomers(dt) {
     for (const c of G.customers) {
       if (c.delay > 0) { c.delay -= dt; continue; }
+      dirtTick(c, dt);
       if (c.state === "in") {
         if (!c.path) { const d = G.door(), [sc, sr] = seatTile(c); c.path = [[d.col, ROWS - 1], ...(MK.path(d.col, ROWS - 1, sc, sr, true) || [])]; }
         if (moveAlong(c, CFG.walkSpeed, dt)) { c.state = "sit"; c.t = 1.2; c.dir = DIRNAME[G.save.chairs[c.seat].dir]; }
       } else if (c.state === "sit") {
         c.t -= dt; if (c.t <= 0) { c.state = "wait"; c.patience = 1; }
       } else if (c.state === "wait") {
-        c.patience -= dt / CFG.patience;
+        c.patience -= dt / CFG.patience * (1 + CFG.dirt.patience * tableDirt(c.table));
         if (c.patience <= 0) { c.state = "out"; c.angry = true; G.angry++; MK.float(c.x, c.y - 40, "😠", "#ffb3a6"); }
       } else if (c.state === "eat") {
         c.t -= dt;
@@ -202,7 +281,7 @@ var MK = window.MK || (window.MK = {});
           const k = c.order.kind, pay = CFG.price[k] + c.stars * CFG.tipPerStar[k];
           G.save.money += pay; G.earned += pay; G.tips += c.stars * CFG.tipPerStar[k];
           MK.float(c.x, c.y - 40, "+₺" + pay, "#ffe08a");
-          c.state = "out";
+          spill(c); c.state = "out";
         }
       } else if (c.state === "out") {
         if (!c.leaving) {
@@ -247,7 +326,7 @@ var MK = window.MK || (window.MK = {});
   // --- Hedefler ---
   MK.targets = function () {
     const out = [];
-    MK.STATIONS.forEach(st => out.push({ type: "station", st, key: "s" + st.kind, cx: FX + (st.col + 1.5) * T, cy: FY + (st.row + 2) * T + 12,
+    MK.STATIONS.forEach(st => out.push({ type: "station", st, key: "s" + st.kind, cx: FX + (st.col + 1) * T, cy: FY + (st.row + 1) * T + 12,
       tiles: serviceTiles(st).filter(([c, r]) => walkable(c, r)) }));
     G.save.tables.forEach((t, i) => {
       const b = MK.tableBox(i), tiles = [], tt = tableTiles(t);
@@ -255,17 +334,27 @@ var MK = window.MK || (window.MK = {});
       const cx = FX + (tt.reduce((a, p) => a + p[0], 0) / tt.length + 0.5) * T, cy = FY + (tt.reduce((a, p) => a + p[1], 0) / tt.length + 0.5) * T;
       out.push({ type: "table", index: i, t, key: "t" + i, box: b, cx, cy, tiles: tiles.filter(([c, r]) => walkable(c, r)) });
     });
+    // Kirli parseller: üstünde ya da yanında durup temizlenir
+    for (const k in G.save.dirt) {
+      if (G.save.dirt[k] < CFG.dirt.show) continue;
+      const [c, r] = k.split(",").map(Number); if (!MK.owns(c, r)) continue;
+      const tiles = walkable(c, r) ? [[c, r]] : [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].filter(([a, b]) => walkable(a, b));
+      out.push({ type: "kir", c, r, key: "k" + k, cx: FX + c * T + 16, cy: FY + r * T + 16, tiles });
+    }
     return out;
   };
   MK.nearestTarget = function () {
     const w = G.worker, [wc, wr] = tileOf(w.x, w.y);
-    let best = null, bd = 1e9;
+    let best = null, bd = 1e9, dirt = null, dd = 1e9;
     for (const tg of MK.targets()) {
       if (!tg.tiles.some(([c, r]) => c === wc && r === wr)) continue;
       const d = Math.hypot(tg.cx - w.x, tg.cy - w.y);
-      if (d < bd) { bd = d; best = tg; }
+      if (tg.type === "kir") { if (d < dd) { dd = d; dirt = tg; } }
+      else if (d < bd) { bd = d; best = tg; }
     }
-    return best;
+    // Eli boşken ve alınacak bir şey yokken kir önce gelir
+    if (dirt && !w.hand && !(best && G.drops[best.key] && G.drops[best.key].length)) return dirt;
+    return best || dirt;
   };
   MK.goAndUse = function (tg, fn) {
     const w = G.worker, [wc, wr] = tileOf(w.x, w.y);
@@ -287,6 +376,7 @@ var MK = window.MK || (window.MK = {});
   MK.actionLabel = function (tg) {
     if (!tg) return "";
     const w = G.worker, dl = drops(tg.key);
+    if (tg.type === "kir") return w.hand ? "Elin dolu" : "Temizle";
     if (!w.hand && dl.length) return "Al: " + MK.itemName(dl[dl.length - 1]);
     if (tg.type === "station" && G.phase === "prep") return tg.st.kind === "cay" ? "Çay dene" : "Tost dene";
     if (tg.type === "station") return w.hand ? "Elin dolu" : tg.st.kind === "cay" ? "Çay doldur" : "Tost yap";
@@ -297,6 +387,10 @@ var MK = window.MK || (window.MK = {});
 
   MK.use = function (tg) {
     const w = G.worker;
+    if (tg.type === "kir") {
+      if (w.hand) { MK.toast("Temizlemek için elin boş olmalı"); return; }
+      MK.clean(tg.c, tg.r); return;
+    }
     if (G.phase === "prep" && tg.type === "station") { // dükkân kapalıyken: deneme siparişi, sonuç sayılmaz
       const v = tg.st.kind === "cay" ? TEA[Math.floor(Math.random() * 3)].name : Object.keys(TOST)[Math.floor(Math.random() * 3)];
       (tg.st.kind === "cay" ? MK.Cay : MK.Tost).open({ table: "deneme", variant: v, practice: true }, stars => {
@@ -359,7 +453,7 @@ var MK = window.MK || (window.MK = {});
   function endDay() {
     const total = G.served + G.angry, ratio = total ? G.served / total : 0;
     const stars = !total ? 0 : ratio >= 0.95 ? 3 : ratio >= 0.8 ? 2 : ratio >= 0.6 ? 1 : 0;
-    G.summary = { day: G.save.day, served: G.served, angry: G.angry, earned: G.earned, tips: G.tips, stars, wasted: G.wasted };
+    G.summary = { day: G.save.day, served: G.served, angry: G.angry, earned: G.earned, tips: G.tips, stars, wasted: G.wasted, dirty: MK.dirtyCount(), cleaned: G.cleaned || 0 };
     G.save.lastStars = stars; G.save.day++; G.worker.hand = null; G.drops = {};
     MK.store(); G.phase = "summary"; MK.showSummary(G.summary);
   }
@@ -454,18 +548,29 @@ var MK = window.MK || (window.MK = {});
     if (!bg) bg = MK.makeCanvas(MK.W, MK.H);
     const c = bg.getContext("2d"), s = G.save, roomPx = s.roomW * T;
     R(c, 0, 0, MK.W, MK.H, "#1b1410");
-    for (let r = 0; r < ROWS; r++) for (let col = s.roomW; col < COLS; col++) R(c, FX + col * T, FY + r * T, T, T, (col + r) % 2 ? "#241b15" : "#211812");
-    for (let r = 0; r < ROWS; r++) for (let col = 0; col < s.roomW; col++) MK.drawFloorTile(c, s.floor, FX + col * T, FY + r * T, col, r);
+    for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) {
+      if (MK.owns(col, r)) MK.drawFloorTile(c, MK.floorAt(col, r), FX + col * T, FY + r * T, col, r);
+      else R(c, FX + col * T, FY + r * T, T, T, (col + r) % 2 ? "#241b15" : "#211812");
+    }
     drawOutside(c, s, roomPx);
     drawRoomWalls(c, s, roomPx);
     (s.wallDeco || []).forEach((id, i) => { if (id && i < s.roomW / 2) MK.drawWallItem(c, id, FX + MK.WALL_SLOT * i + 32); });
     MK.drawWallDeco(c, FX, roomPx);
-    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(c, st.kind, FX + st.col * T + 24, FY - 36); });
+    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(c, st.kind, FX + st.col * T + 8, FY - 36); });
     s.carpets.forEach(k => { const [w, h] = carpetSize(k); MK.drawCarpet(c, k.kind, FX + k.x * T, FY + k.y * T, w * T, h * T); });
     buildFront(s, roomPx);
     bgVer = G.version;
   }
 
+  // Kirli parseller: zemin + halının üstüne lekeler (seviye 1-3)
+  MK.drawDirt = function (c) {
+    const d = G.save.dirt;
+    for (const k in d) {
+      const v = d[k]; if (v < CFG.dirt.show) continue;
+      const [col, r] = k.split(",").map(Number); if (!MK.owns(col, r)) continue;
+      c.drawImage(MK.dirtTile(v < 0.45 ? 1 : v < 0.75 ? 2 : 3, Math.floor(MK.hash(col, r, 5) * 4)), FX + col * T, FY + r * T);
+    }
+  };
   function personFrame(ent, moving) { return moving ? Math.floor(ent.walk * 8) % 4 : 0; }
   function shadow(c, x, y) { c.fillStyle = "rgba(20,10,5,.28)"; c.fillRect(Math.round(x - 14), Math.round(y - 2), 28, 4); c.fillRect(Math.round(x - 10), Math.round(y - 4), 20, 7); }
   function drawItem(c, it, x, y) { const ic = MK.icon(it.kind, it.variant); c.drawImage(ic, Math.round(x), Math.round(y)); }
@@ -473,11 +578,12 @@ var MK = window.MK || (window.MK = {});
   MK.drawSalon = function (c, now, overlay) {
     if (bgVer !== G.version) drawStatic();
     c.drawImage(bg, 0, 0);
+    MK.drawDirt(c);
     const s = G.save, list = [];
-    MK.STATIONS.forEach(st => list.push({ y: FY + (st.row + 2) * T, f: () => {
+    MK.STATIONS.forEach(st => list.push({ y: FY + (st.row + 1) * T, f: () => {
       const x = FX + st.col * T, y = FY + st.row * T;
       MK.drawStation(c, st.kind, x, y, now);
-      drops("s" + st.kind).forEach((it, i) => drawItem(c, it, x + 6 + i * 26, y + 26));
+      drops("s" + st.kind).forEach((it, i) => drawItem(c, it, x + 2 + i * 30, y - 4));
     } }));
     const TOFF = [{ r: [1, -6], l: [11, -6], d: [4, -13], u: [4, 0] }, { r: [-2, 4], l: [12, 4], d: [5, -8], u: [5, 14] }];
     const SIT_POS = { r: [3, -7], l: [7, -7], d: [5, -9], u: [5, -11] };

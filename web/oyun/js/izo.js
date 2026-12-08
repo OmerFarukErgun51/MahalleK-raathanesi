@@ -71,7 +71,10 @@ var MK = window.MK || (window.MK = {});
     // Zemin ve halılar: üstten çizim izometriye dönüştürülerek
     c.save(); isoMatrix(c);
     c.beginPath(); c.rect(FX, FY, W * T, ROWS * T); c.clip();
-    for (let r = 0; r < ROWS; r++) for (let col = 0; col < W; col++) MK.drawFloorTile(c, s.floor, FX + col * T, FY + r * T, col, r);
+    for (let r = 0; r < ROWS; r++) for (let col = 0; col < W; col++) {
+      if (MK.owns(col, r)) MK.drawFloorTile(c, MK.floorAt(col, r), FX + col * T, FY + r * T, col, r);
+      else R(c, FX + col * T, FY + r * T, T, T, "rgba(40,30,20,.55)");
+    }
     s.carpets.forEach(k => { const [w, h] = MK.carpetSize(k); MK.drawCarpet(c, k.kind, FX + k.x * T, FY + k.y * T, w * T, h * T); });
     c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(FX, FY, W * T, 8); c.fillRect(FX, FY, 8, ROWS * T);
     // Pencere ışıkları
@@ -87,7 +90,7 @@ var MK = window.MK || (window.MK = {});
     MK.drawWall(bc, s.wall, 0, W * T);
     (s.wallDeco || []).forEach((id, i) => { if (id && i < W / 2) MK.drawWallItem(bc, id, MK.WALL_SLOT * i + 32); });
     MK.drawWallDeco(bc, 0, W * T);
-    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(bc, st.kind, st.col * T + 24, 76); });
+    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(bc, st.kind, st.col * T + 8, 76); });
     const side = MK.makeCanvas(ROWS * T, 112), scx = side.getContext("2d");
     MK.drawWall(scx, s.wall, 0, ROWS * T);
     [Math.round(ROWS * T * 0.32), Math.round(ROWS * T * 0.7)].forEach(u => MK.drawWallItem(scx, "pencere", u));
@@ -108,20 +111,20 @@ var MK = window.MK || (window.MK = {});
   function drawStation(c, st, t) {
     const x = st.col, y = st.row;
     if (st.kind === "cay") {
-      box(c, x + 0.05, y + 0.05, 2.9, 1.9, 0, 26, "#d6cfc2", "#7a4a2a", "#5e3a22");
-      for (const [k, gx] of [[0, x + 0.55], [1, x + 1.35]]) {
-        const [X, Y] = P(gx, y + 0.9, 26);
+      box(c, x + 0.05, y + 0.05, 1.9, 0.9, 0, 26, "#d6cfc2", "#7a4a2a", "#5e3a22");
+      for (const [k, gx] of [[0, x + 0.5]]) {
+        const [X, Y] = P(gx, y + 0.45, 26);
         R(c, X - 8, Y - 26, 16, 26, INK); const pal = ["#7a3818", "#b8622f", "#eaa46a", "#c2733c", "#8f4420"];
         for (let i = 0; i < 14; i++) R(c, X - 7 + i, Y - 25, 1, 24, pal[Math.min(4, Math.floor(i / 3))]);
         R(c, X - 5, Y - 34, 10, 8, INK); R(c, X - 4, Y - 33, 8, 6, "#fbf8f2"); R(c, X - 4, Y - 31, 8, 2, "#c23b2c");
         const q = (t * 0.7 + k * 0.5) % 1; c.fillStyle = `rgba(255,255,255,${0.6 * (1 - q)})`; c.fillRect(X - 1, Y - 40 - q * 12, 2, 3);
       }
-      const g = MK.icon("cay", "Tavşan kanı"); for (const gx of [2.1, 2.5]) { const [X, Y] = P(x + gx, y + 1.3, 26); c.drawImage(g, X - 10, Y - 17); }
+      const g = MK.icon("cay", "Tavşan kanı"); for (const gx of [1.25, 1.6]) { const [X, Y] = P(x + gx, y + 0.55, 26); c.drawImage(g, X - 10, Y - 17); }
     } else {
-      box(c, x + 0.05, y + 0.05, 2.9, 1.9, 0, 26, "#c9d2d6", "#6b4226", "#54331d");
-      box(c, x + 0.3, y + 0.35, 1.5, 1.1, 26, 12, "#a9b3b8", "#7d878c", "#6a7378");
-      R(c, ...P(x + 1.6, y + 1.45, 31), 3, 3, Math.floor(t * 2) % 2 ? "#e0503c" : "#7a2a20");
-      const ic = MK.icon("tost", "Kaşarlı"); const [X, Y] = P(x + 2.4, y + 1.1, 26); c.drawImage(ic, X - 12, Y - 14); c.drawImage(ic, X - 12, Y - 19);
+      box(c, x + 0.05, y + 0.05, 1.9, 0.9, 0, 26, "#c9d2d6", "#6b4226", "#54331d");
+      box(c, x + 0.15, y + 0.15, 1.0, 0.65, 26, 12, "#a9b3b8", "#7d878c", "#6a7378");
+      R(c, ...P(x + 1.05, y + 0.8, 31), 3, 3, Math.floor(t * 2) % 2 ? "#e0503c" : "#7a2a20");
+      const ic = MK.icon("tost", "Kaşarlı"); const [X, Y] = P(x + 1.6, y + 0.5, 26); c.drawImage(ic, X - 12, Y - 14); c.drawImage(ic, X - 12, Y - 19);
     }
   }
   function drawTable(c, t) {
@@ -157,9 +160,10 @@ var MK = window.MK || (window.MK = {});
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
     c.drawImage(bg, 0, 0);
     const list = [];
-    MK.STATIONS.forEach(st => list.push({ k: st.col + 1.5 + st.row + 1, f: () => {
+    c.save(); isoMatrix(c); MK.drawDirt(c); c.restore(); c.imageSmoothingEnabled = false;
+    MK.STATIONS.forEach(st => list.push({ k: st.col + 1 + st.row + 0.5, f: () => {
       drawStation(c, st, now);
-      MK.drops("s" + st.kind).forEach((it, i) => { const [X, Y] = P(st.col + 0.6 + i * 0.6, st.row + 1.6, 26); const ic = MK.icon(it.kind, it.variant); c.drawImage(ic, X - ic.width / 2, Y - ic.height); });
+      MK.drops("s" + st.kind).forEach((it, i) => { const [X, Y] = P(st.col + 0.5 + i * 0.8, st.row + 0.8, 26); const ic = MK.icon(it.kind, it.variant); c.drawImage(ic, X - ic.width / 2, Y - ic.height); });
     } }));
     s.tables.forEach((t, i) => {
       const w = t.rot ? 1 : 2, h = t.rot ? 2 : 1;

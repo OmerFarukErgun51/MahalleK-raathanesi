@@ -633,12 +633,13 @@ var MK = window.MK || (window.MK = {});
   };
 
   // ---------------- İstasyonlar (3x2 karo tezgâh, 96x64) ----------------
+  // Tezgâh gövdesi: 2x1 parsel (64x32). Tabla yukarı taşar (y-12), ön yüzde iki çekmece.
   function counterBase(c, x, y, top) {
-    c.fillStyle = "rgba(20,10,5,.3)"; c.fillRect(x, y + 64, 96, 5);
-    R(c, x - 2, y - 2, 100, 68, INK);
-    R(c, x, y, 96, 46, top); R(c, x, y, 96, 2, shade(top, 0.25)); R(c, x, y + 44, 96, 2, shade(top, -0.15));
-    R(c, x, y + 46, 96, 18, "#6b4226"); R(c, x, y + 46, 96, 1, "#3e2616");
-    for (let i = 0; i < 3; i++) { R(c, x + 4 + i * 31, y + 49, 27, 12, "#5a361e"); R(c, x + 5 + i * 31, y + 50, 25, 1, "#7a4e30"); R(c, x + 16 + i * 31, y + 54, 4, 2, "#c9a24a"); }
+    c.fillStyle = "rgba(20,10,5,.3)"; c.fillRect(x, y + 30, 64, 4);
+    R(c, x - 2, y - 14, 68, 46, INK);
+    R(c, x, y - 12, 64, 28, top); R(c, x, y - 12, 64, 2, shade(top, 0.25)); R(c, x, y + 14, 64, 2, shade(top, -0.15));
+    R(c, x, y + 16, 64, 14, "#6b4226"); R(c, x, y + 16, 64, 1, "#3e2616");
+    for (let i = 0; i < 2; i++) { R(c, x + 4 + i * 30, y + 18, 26, 10, "#5a361e"); R(c, x + 5 + i * 30, y + 19, 24, 1, "#7a4e30"); R(c, x + 15 + i * 30, y + 22, 4, 2, "#c9a24a"); }
   }
   function semaver(c, x, y, t) {
     const pal = ["#5e2a12", "#8f4420", "#c2733c", "#eaa46a", "#f6c08c", "#c2733c", "#7a3818"];
@@ -660,20 +661,39 @@ var MK = window.MK || (window.MK = {});
   MK.drawStation = function (c, kind, x, y, t) {
     if (kind === "cay") {
       counterBase(c, x, y, "#c9c2b5");
-      semaver(c, x + 6, y + 4, t); semaver(c, x + 32, y + 4, t + 0.4);
-      R(c, x + 60, y + 18, 32, 22, INK); R(c, x + 61, y + 19, 30, 20, "#b9c2c6"); R(c, x + 61, y + 19, 30, 2, "#e6eef0");
+      semaver(c, x + 4, y - 26, t);
+      R(c, x + 32, y - 4, 28, 16, INK); R(c, x + 33, y - 3, 26, 14, "#b9c2c6"); R(c, x + 33, y - 3, 26, 2, "#e6eef0");
       const g = MK.icon("cay", "Tavşan kanı");
-      c.drawImage(g, x + 56, y + 2, 20, 19); c.drawImage(g, x + 72, y + 2, 20, 19); c.drawImage(g, x + 64, y + 18, 20, 19);
+      c.drawImage(g, x + 30, y - 12, 18, 17); c.drawImage(g, x + 44, y - 12, 18, 17); c.drawImage(g, x + 37, y - 4, 18, 17);
     } else if (kind === "tost") {
       counterBase(c, x, y, "#b9c2c6");
-      R(c, x + 6, y + 6, 48, 34, INK); R(c, x + 7, y + 7, 46, 32, "#a9b3b8"); R(c, x + 7, y + 7, 46, 3, "#e6eef0");
-      R(c, x + 10, y + 13, 40, 18, "#2e2e2e");
-      for (let i = 0; i < 8; i++) R(c, x + 12 + i * 5, y + 14, 2, 16, "#4a4a4a");
-      R(c, x + 12, y + 16, 16, 12, "#c88a3c"); R(c, x + 13, y + 17, 14, 4, "#e2b46c"); R(c, x + 31, y + 16, 16, 12, "#c88a3c"); R(c, x + 32, y + 17, 14, 4, "#e2b46c");
-      R(c, x + 44, y + 33, 4, 4, Math.floor(t * 2) % 2 ? "#e0503c" : "#7a2a20"); R(c, x + 10, y + 34, 22, 3, "#7d878c");
-      for (let i = 0; i < 4; i++) { R(c, x + 62, y + 30 - i * 7, 26, 8, INK); R(c, x + 63, y + 31 - i * 7, 24, 6, "#e2b46c"); R(c, x + 63, y + 31 - i * 7, 24, 1, "#f0cd8e"); R(c, x + 63, y + 36 - i * 7, 24, 1, "#a8692f"); }
-      R(c, x + 64, y + 6, 22, 6, INK); R(c, x + 65, y + 7, 20, 4, "#f2cf4a");
+      R(c, x + 3, y - 10, 36, 24, INK); R(c, x + 4, y - 9, 34, 22, "#a9b3b8"); R(c, x + 4, y - 9, 34, 3, "#e6eef0");
+      R(c, x + 7, y - 4, 28, 12, "#2e2e2e");
+      for (let i = 0; i < 6; i++) R(c, x + 8 + i * 5, y - 3, 2, 10, "#4a4a4a");
+      R(c, x + 8, y - 2, 12, 8, "#c88a3c"); R(c, x + 9, y - 1, 10, 3, "#e2b46c"); R(c, x + 22, y - 2, 12, 8, "#c88a3c"); R(c, x + 23, y - 1, 10, 3, "#e2b46c");
+      R(c, x + 32, y + 9, 3, 3, Math.floor(t * 2) % 2 ? "#e0503c" : "#7a2a20");
+      for (let i = 0; i < 3; i++) { R(c, x + 42, y + 6 - i * 6, 20, 7, INK); R(c, x + 43, y + 7 - i * 6, 18, 5, "#e2b46c"); R(c, x + 43, y + 7 - i * 6, 18, 1, "#f0cd8e"); R(c, x + 43, y + 11 - i * 6, 18, 1, "#a8692f"); }
+      R(c, x + 44, y - 14, 16, 6, INK); R(c, x + 45, y - 13, 14, 4, "#f2cf4a");
     }
+  };
+  // Kir lekesi: 1 parsel (32x32), seviye 1-3, parsel başına sabit desen (v: 0-3)
+  MK.dirtTile = function (level, v) {
+    const key = "kir" + level + ":" + v;
+    if (cache.has(key)) return cache.get(key);
+    const cv = makeCanvas(32, 32), c = cv.getContext("2d");
+    const cols = ["rgba(60,36,18,.72)", "rgba(88,60,30,.62)", "rgba(45,30,16,.78)"];
+    for (let k = 0; k < level * 6; k++) {
+      const x = 3 + Math.floor(hash(v, k, 1) * 24), y = 3 + Math.floor(hash(v, k, 2) * 24), sz = 1 + Math.floor(hash(v, k, 3) * 3);
+      c.fillStyle = cols[k % 3]; c.fillRect(x, y, sz * 2, sz); c.fillRect(x + 1, y + sz, sz, 1);
+    }
+    if (level >= 2) for (let k = 0; k < 5; k++) { c.fillStyle = "#d8b878"; c.fillRect(4 + Math.floor(hash(v, k, 7) * 24), 4 + Math.floor(hash(v, k, 8) * 24), 1, 1); }
+    if (level >= 3) { // çay halkası
+      const cx = 10 + Math.floor(hash(v, 9) * 12), cy = 10 + Math.floor(hash(v, 10) * 12);
+      c.fillStyle = "rgba(140,60,20,.55)";
+      for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; c.fillRect(Math.round(cx + Math.cos(t) * 5), Math.round(cy + Math.sin(t) * 4), 1, 1); }
+      c.fillStyle = "rgba(140,60,20,.3)"; c.fillRect(cx + 4, cy + 3, 3, 2);
+    }
+    cache.set(key, cv); return cv;
   };
   MK.drawSign = function (c, kind, x, y) {
     R(c, x - 2, y - 2, 52, 26, INK); R(c, x, y, 48, 22, "#2f6b45"); R(c, x, y, 48, 2, "#c9a24a"); R(c, x, y + 20, 48, 2, "#1f4f33");
