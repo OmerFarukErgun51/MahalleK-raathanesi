@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Çay Ocağı · Mahalle Kıraathanesi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a1f17; overflow: hidden; }
+  svg { display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+  text { font-family: "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; font-weight: 800; }
+  .btn { cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<svg id="g" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="cop" x1="0" x2="1">
+      <stop offset="0" stop-color="#7d3a1b"/><stop offset=".3" stop-color="#cf8148"/>
+      <stop offset=".48" stop-color="#f3b47c"/><stop offset=".72" stop-color="#bd6833"/>
+      <stop offset="1" stop-color="#743418"/>
+    </linearGradient>
+    <linearGradient id="sil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef3f4"/><stop offset=".5" stop-color="#a9b3b8"/>
+      <stop offset="1" stop-color="#7d878c"/>
+    </linearGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+      <stop id="liqTop" offset="0" stop-color="#a8320f"/>
+      <stop id="liqBot" offset="1" stop-color="#6e1c08"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy="0" r="1">
+      <stop offset="0" stop-color="#ffe6a8" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="cini" width="36" height="36" patternUnits="userSpaceOnUse">
+      <rect width="36" height="36" fill="#eee3c8"/>
+      <rect x=".5" y=".5" width="35" height="35" fill="none" stroke="#dccfb0"/>
+      <path d="M18 6 L30 18 L18 30 L6 18 Z" fill="#9dbfa2"/>
+      <path d="M18 12 L24 18 L18 24 L12 18 Z" fill="#eee3c8"/>
+      <circle cx="18" cy="18" r="2" fill="#cfae63"/>
+    </pattern>
+    <clipPath id="inside">
+      <path d="M397.5,263 C399.5,295 411,305 410,322 C409,345 399.5,365 401.5,390 Q402.5,402 409,404 L451,404 Q457.5,402 458.5,390 C460.5,365 451,345 450,322 C449,305 460.5,295 462.5,263 Z"/>
+    </clipPath>
+    <path id="tulip" d="M394,262 C396,295 408,305 407,322 C406,345 396,365 398,392 Q399,410 406,412 L454,412 Q461,410 462,392 C464,365 454,345 453,322 C452,305 464,295 466,262 Z"/>
+  </defs>
+
+  <!-- Duvar -->
+  <rect width="960" height="540" fill="#f3e6cc"/>
+  <rect y="250" width="960" height="172" fill="url(#cini)"/>
+  <rect y="244" width="960" height="8" fill="#2f6b45"/>
+  <rect y="252" width="960" height="2" fill="#c9a24a"/>
+
+  <!-- Raf ve bardaklar -->
+  <g id="shelf">
+    <rect x="262" y="160" width="290" height="10" rx="3" fill="#8f5530"/>
+    <rect x="276" y="170" width="8" height="18" fill="#74411f"/><rect x="530" y="170" width="8" height="18" fill="#74411f"/>
+    <g id="shelfGlasses"></g>
+  </g>
+
+  <!-- Sarkıt lamba -->
+  <line x1="430" y1="40" x2="430" y2="74" stroke="#2b3a2f" stroke-width="2"/>
+  <ellipse cx="430" cy="210" rx="150" ry="150" fill="url(#glow)"/>
+  <path d="M398,96 Q400,72 430,72 Q460,72 462,96 Z" fill="#2f6b45"/>
+  <ellipse cx="430" cy="96" rx="32" ry="5" fill="#ffe9b0"/>
+
+  <!-- Tezgâh -->
+  <rect y="420" width="960" height="22" fill="#ece5d6"/>
+  <rect y="440" width="960" height="3" fill="#cfc4ae"/>
+  <rect y="443" width="960" height="97" fill="#8f5530"/>
+  <g fill="none" stroke="#a96a3f" stroke-width="3">
+    <rect x="20" y="458" width="290" height="66" rx="6"/><rect x="335" y="458" width="290" height="66" rx="6"/>
+    <rect x="650" y="458" width="290" height="66" rx="6"/>
+  </g>
+
+  <!-- Semaver -->
+  <g id="semaver" class="btn">
+    <path d="M612,420 L708,420 L698,398 L622,398 Z" fill="#5e2e15"/>
+    <path d="M598,398 C589,330 589,250 606,200 L714,200 C731,250 731,330 722,398 Z" fill="url(#cop)"/>
+    <rect x="594" y="298" width="132" height="8" fill="#7a3a1c" opacity=".55"/>
+    <rect x="596" y="362" width="128" height="7" fill="#7a3a1c" opacity=".55"/>
+    <path d="M612,214 C604,260 603,330 610,388" stroke="#fff" stroke-opacity=".28" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M606,200 Q612,178 630,176 L690,176 Q708,178 714,200 Z" fill="#b0602f"/>
+    <rect x="626" y="169" width="68" height="9" rx="3" fill="#6e3318"/>
+    <path d="M600,222 C578,222 578,254 598,258" stroke="#4e2410" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M720,222 C742,222 742,254 722,258" stroke="#4e2410" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="446" y="232" width="154" height="10" rx="4" fill="url(#sil)"/>
+    <rect x="440" y="231" width="13" height="21" rx="3" fill="url(#sil)"/>
+    <circle cx="599" cy="237" r="10" fill="url(#sil)"/>
+    <g id="valve"><rect x="507" y="214" width="11" height="20" rx="3" fill="#2d2520"/><circle cx="512.5" cy="214" r="6" fill="#2d2520"/></g>
+  </g>
+
+  <!-- Tabak + bardak -->
+  <ellipse cx="430" cy="417" rx="66" ry="11" fill="#fbf7ee" stroke="#d6c8ac" stroke-width="1.5"/>
+  <ellipse cx="430" cy="416" rx="44" ry="6.5" fill="none" stroke="#c23b2c" stroke-width="1.5" opacity=".7"/>
+  <rect x="478" y="403" width="11" height="10" rx="2" fill="#fffdf8" stroke="#d8cfbd"/>
+  <rect x="486" y="399" width="11" height="10" rx="2" fill="#fffdf8" stroke="#d8cfbd"/>
+
+  <g clip-path="url(#inside)">
+    <rect id="liquid" x="390" y="404" width="80" height="0" fill="url(#liq)"/>
+    <rect id="surface" x="390" y="404" width="80" height="2.5" fill="#fff" opacity="0"/>
+  </g>
+  <path id="spill" class="hidden" d="M464,268 C470,300 461,330 463,360 C465,385 470,400 474,414" stroke="#8a2a0c" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>
+  <ellipse id="puddle" class="hidden" cx="470" cy="418" rx="26" ry="5" fill="#8a2a0c" opacity=".75"/>
+
+  <path id="streamDem" d="" stroke="#4a1206" stroke-linecap="round" fill="none"/>
+  <path id="streamSu" d="" stroke="#e3f2f6" stroke-opacity=".9" stroke-linecap="round" fill="none"/>
+
+  <use href="#tulip" fill="#ffffff" fill-opacity=".05" stroke="#9fb1b5" stroke-width="1"/>
+  <use href="#tulip" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.2"/>
+  <path d="M403,275 C405,298 414,310 413,324" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M404,352 C401,368 401,384 405,396" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <line x1="394.5" y1="263" x2="465.5" y2="263" stroke="#d4a73b" stroke-width="2.5"/>
+  <!-- Doluluk çizgisi -->
+  <line id="fillLine" x1="398" x2="462" stroke="#d4a73b" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <path id="fillMark" d="" fill="#c9a24a"/>
+  <g id="hint">
+    <path id="hintMark" d="" fill="#b3592a"/>
+    <text id="hintText" x="380" text-anchor="end" font-size="11" fill="#b3592a">dem</text>
+  </g>
+
+  <!-- Demlik -->
+  <g id="demlik" class="btn">
+    <ellipse cx="0" cy="24" rx="20" ry="5" fill="#e3dccf"/>
+    <path d="M30,-12 C52,-14 54,16 30,14" stroke="#d8d0c2" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M30,-12 C52,-14 54,16 30,14" stroke="#fbf8f2" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+    <path d="M-26,6 C-40,6 -44,-4 -52,-14 L-47,-17 C-40,-8 -36,-4 -24,-4 Z" fill="#fbf8f2" stroke="#d8d0c2" stroke-width="1.5"/>
+    <ellipse cx="0" cy="0" rx="34" ry="26" fill="#fbf8f2" stroke="#d8d0c2" stroke-width="1.5"/>
+    <path d="M-33.5,-5 Q0,3 33.5,-5 L33.8,3 Q0,11 -33.8,3 Z" fill="#c23b2c"/>
+    <circle cx="-14" cy="-12" r="2" fill="#c9a24a"/><circle cx="0" cy="-14" r="2" fill="#c9a24a"/><circle cx="14" cy="-12" r="2" fill="#c9a24a"/>
+    <path d="M-17,-23 Q0,-40 17,-23 Z" fill="#fbf8f2" stroke="#d8d0c2" stroke-width="1.5"/>
+    <circle cx="0" cy="-37" r="4.5" fill="#c23b2c"/>
+    <path d="M-20,-10 Q-24,0 -18,10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
+  </g>
+  <g id="steam" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55">
+    <path id="steam1" d=""/><path id="steam2" d=""/>
+  </g>
+
+  <!-- Sipariş fişi -->
+  <g transform="translate(36,74) rotate(-2)">
+    <rect x="4" y="6" width="214" height="304" rx="5" fill="#000" opacity=".12"/>
+    <rect width="214" height="304" rx="5" fill="#fffaf0" stroke="#e1d5bd"/>
+    <circle cx="107" cy="12" r="6.5" fill="#c23b2c"/>
+    <text x="107" y="44" text-anchor="middle" font-size="14" letter-spacing="3" fill="#9a8a72">SİPARİŞ</text>
+    <text id="oTable" x="107" y="72" text-anchor="middle" font-size="20" fill="#3b2b1f">Masa 4</text>
+    <text id="oName" x="107" y="108" text-anchor="middle" font-size="27" fill="#2f6b45">Tavşan kanı</text>
+    <use id="oGlass" href="#tulip" transform="translate(-75.6,14) scale(.425)" stroke="#9fb1b5" stroke-width="2.5"/>
+    <g id="oLegend"></g>
+    <text x="107" y="286" text-anchor="middle" font-size="13" fill="#9a8a72">Çizgiye kadar doldur</text>
+  </g>
+
+  <!-- Üst şerit -->
+  <rect width="960" height="40" fill="#2f6b45"/>
+  <rect y="40" width="960" height="2" fill="#c9a24a"/>
+  <text x="24" y="27" font-size="16" fill="#f3e6cc">Mahalle Kıraathanesi · <tspan fill="#f2c66d">Çay Ocağı</tspan></text>
+  <text id="hud" x="936" y="27" text-anchor="end" font-size="16" fill="#f3e6cc"></text>
+
+  <!-- Düğmeler -->
+  <g id="bDem" class="btn">
+    <rect x="790" y="226" width="146" height="86" rx="20" fill="#b3592a"/>
+    <text x="863" y="270" text-anchor="middle" font-size="27" fill="#fff">DEM</text>
+    <text x="863" y="294" text-anchor="middle" font-size="12" fill="#fde3cf">basılı tut · D</text>
+  </g>
+  <g id="bSu" class="btn">
+    <rect x="790" y="324" width="146" height="86" rx="20" fill="#4b8fa6"/>
+    <text x="863" y="368" text-anchor="middle" font-size="27" fill="#fff">SU</text>
+    <text x="863" y="392" text-anchor="middle" font-size="12" fill="#dcf0f6">basılı tut · S</text>
+  </g>
+  <g id="bServe" class="btn">
+    <rect x="790" y="424" width="146" height="74" rx="20" fill="#2f6b45"/>
+    <text x="863" y="468" text-anchor="middle" font-size="21" fill="#fff">SERVİS ET</text>
+  </g>
+
+  <!-- Sonuç -->
+  <g id="result" class="hidden">
+    <rect width="960" height="540" fill="#1d140e" opacity=".55"/>
+    <rect x="250" y="92" width="460" height="356" rx="24" fill="#fffaf0"/>
+    <g id="stars"></g>
+    <text id="rTitle" x="480" y="250" text-anchor="middle" font-size="31" fill="#3b2b1f"></text>
+    <text id="rColor" x="480" y="290" text-anchor="middle" font-size="17" fill="#6f5f4a"></text>
+    <text id="rFill" x="480" y="316" text-anchor="middle" font-size="17" fill="#6f5f4a"></text>
+    <g id="rCompare"></g>
+    <text id="rTip" x="480" y="356" text-anchor="middle" font-size="22" fill="#2f6b45"></text>
+    <g id="bNext" class="btn">
+      <rect x="370" y="374" width="220" height="48" rx="16" fill="#2f6b45"/>
+      <text x="480" y="405" text-anchor="middle" font-size="19" fill="#fff">Sıradaki sipariş</text>
+    </g>
+  </g>
+</svg>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+// --- Ayarlar (Unity'ye taşınacak sayılar) ---
+const TYPES = [
+  { name: "Açık", r: 0.22 },
+  { name: "Tavşan kanı", r: 0.35 },
+  { name: "Demli", r: 0.50 },
+];
+const FILL = 0.86;          // hedef doluluk (bardak yüksekliğinin oranı)
+const DEM_RATE = 0.20;      // saniyede dolan yükseklik
+const SU_RATE = 0.30;
+const HINT_ORDERS = 2;      // ilk N siparişte dem ipucu çizgisi görünür
+const TIPS = [0, 5, 10, 15];
+const GLASS_BOTTOM = 404, GLASS_H = 140;
+const REST = { x: 660, y: 143 }, POUR_ANGLE = -42, SPOUT = { x: -50, y: -15 }, POUR_TIP = { x: 420, y: 198 };
+const NOZZLE = { x: 446.5, y: 252 };
+
+// Dem oranı -> çay rengi
+const COLORS = [[0, "#f1e6c8"], [0.08, "#e8b060"], [0.2, "#d27a2c"], [0.35, "#a8320f"], [0.5, "#6e1c08"], [0.7, "#4a1206"], [1, "#330a03"]];
+function hex(h) { return [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); }
+function teaColor(r, shade = 0) {
+  let i = 1; while (i < COLORS.length - 1 && r > COLORS[i][0]) i++;
+  const [a, ca] = COLORS[i - 1], [b, cb] = COLORS[i];
+  const t = Math.min(1, Math.max(0, (r - a) / (b - a)));
+  const A = hex(ca), B = hex(cb);
+  return "rgb(" + A.map((v, k) => Math.round((v + (B[k] - v) * t) * (1 - shade))).join(",") + ")";
+}
+
+let seed = 7;
+function rand() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+
+const S = { orderNo: 0, tips: 0, served: 0 };
+function newOrder() {
+  Object.assign(S, {
+    phase: "pour", dem: 0, su: 0, pose: 0, flowDem: 0, flowSu: 0,
+    holdDem: false, holdSu: false, spilled: false, spillT: 0,
+    type: TYPES[Math.floor(rand() * TYPES.length)], table: 1 + Math.floor(rand() * 12),
+  });
+  S.orderNo++;
+  $("result").classList.add("hidden");
+  $("spill").classList.add("hidden"); $("puddle").classList.add("hidden");
+  drawOrder();
+}
+
+function approach(v, target, step) { return v < target ? Math.min(target, v + step) : Math.max(target, v - step); }
+
+function step(dt) {
+  if (S.phase !== "pour") { S.pose = approach(S.pose, 0, dt * 4); S.flowDem = S.flowSu = 0; return; }
+  S.pose = approach(S.pose, S.holdDem ? 1 : 0, dt * 4.5);
+  S.flowDem = approach(S.flowDem, S.holdDem && S.pose > 0.97 ? 1 : 0, dt * 8);
+  S.flowSu = approach(S.flowSu, S.holdSu ? 1 : 0, dt * 10);
+  S.dem += S.flowDem * DEM_RATE * dt;
+  S.su += S.flowSu * SU_RATE * dt;
+  if (!S.spilled && S.dem + S.su > 1) { S.spilled = true; S.holdDem = S.holdSu = false; }
+  if (S.spilled) { S.spillT += dt; if (S.spillT > 0.8) finish(); }
+}
+
+function rot(p, deg) {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
+}
+const pourTipOffset = rot(SPOUT, POUR_ANGLE);
+const POUR = { x: POUR_TIP.x - pourTipOffset.x, y: POUR_TIP.y - pourTipOffset.y };
+
+function render(time = 0) {
+  const total = S.dem + S.su, ratio = total > 0 ? S.dem / total : 0;
+  const level = Math.min(total, 1.02), surfaceY = GLASS_BOTTOM - level * GLASS_H;
+  $("liquid").setAttribute("y", surfaceY); $("liquid").setAttribute("height", Math.max(0, 410 - surfaceY));
+  $("liqTop").setAttribute("stop-color", teaColor(ratio));
+  $("liqBot").setAttribute("stop-color", teaColor(ratio, 0.28));
+  $("surface").setAttribute("y", surfaceY); $("surface").setAttribute("opacity", total > 0.005 ? 0.35 : 0);
+
+  // Demlik pozu
+  const e = S.pose * S.pose * (3 - 2 * S.pose);
+  const cx = REST.x + (POUR.x - REST.x) * e, cy = REST.y + (POUR.y - REST.y) * e - 40 * Math.sin(Math.PI * e);
+  const ang = POUR_ANGLE * e;
+  $("demlik").setAttribute("transform", `translate(${cx},${cy}) rotate(${ang})`);
+  const off = rot(SPOUT, ang), tip = { x: cx + off.x, y: cy + off.y };
+  if (S.flowDem > 0.03) {
+    $("streamDem").setAttribute("d", `M${tip.x},${tip.y} Q${tip.x - 3},${(tip.y + surfaceY) / 2} ${tip.x - 2},${surfaceY + 2}`);
+    $("streamDem").setAttribute("stroke-width", 1.2 + 2.8 * S.flowDem);
+  } else $("streamDem").setAttribute("d", "");
+  if (S.flowSu > 0.03) {
+    $("streamSu").setAttribute("d", `M${NOZZLE.x},${NOZZLE.y} L${NOZZLE.x},${surfaceY + 2}`);
+    $("streamSu").setAttribute("stroke-width", 1.5 + 4 * S.flowSu);
+  } else $("streamSu").setAttribute("d", "");
+  $("valve").setAttribute("transform", `rotate(${-75 * S.flowSu} 512.5 234)`);
+
+  // Buhar (demlik dururken)
+  const sx = cx, sy = cy - 44, w = Math.sin(time / 400) * 4;
+  $("steam").setAttribute("opacity", S.pose < 0.1 ? 0.5 : 0);
+  $("steam1").setAttribute("d", `M${sx - 6},${sy} q${-8 + w},-12 0,-22 q${8 - w},-10 0,-20`);
+  $("steam2").setAttribute("d", `M${sx + 8},${sy - 4} q${6 - w},-10 0,-18 q${-6 + w},-8 0,-16`);
+
+  // Çizgiler
+  const fy = GLASS_BOTTOM - FILL * GLASS_H;
+  $("fillLine").setAttribute("y1", fy); $("fillLine").setAttribute("y2", fy);
+  $("fillMark").setAttribute("d", `M474,${fy} l10,-6 l0,12 Z`);
+  const hy = GLASS_BOTTOM - S.type.r * FILL * GLASS_H;
+  $("hint").classList.toggle("hidden", S.orderNo > HINT_ORDERS);
+  $("hintMark").setAttribute("d", `M394,${hy} l-10,-6 l0,12 Z`);
+  $("hintText").setAttribute("y", hy + 4);
+
+  $("spill").classList.toggle("hidden", !S.spilled); $("puddle").classList.toggle("hidden", !S.spilled);
+  $("bServe").setAttribute("opacity", S.phase === "pour" && total > 0.05 ? 1 : 0.4);
+  $("bDem").setAttribute("opacity", S.holdDem ? 0.8 : 1);
+  $("bSu").setAttribute("opacity", S.holdSu ? 0.8 : 1);
+  $("hud").textContent = `Bahşiş ${S.tips} TL   ·   Sipariş ${S.orderNo}`;
+}
+
+function drawOrder() {
+  $("oTable").textContent = "Masa " + S.table;
+  $("oName").textContent = S.type.name;
+  $("oGlass").setAttribute("fill", teaColor(S.type.r));
+  const g = $("oLegend"); g.innerHTML = "";
+  TYPES.forEach((t, i) => {
+    const x = 38 + i * 69, on = t === S.type;
+    const c = document.createElementNS(NS, "circle");
+    Object.entries({ cx: x, cy: 222, r: on ? 13 : 10, fill: teaColor(t.r), stroke: on ? "#2f6b45" : "#e1d5bd", "stroke-width": on ? 3 : 1.5 })
+      .forEach(([k, v]) => c.setAttribute(k, v));
+    const l = document.createElementNS(NS, "text");
+    Object.entries({ x, y: 252, "text-anchor": "middle", "font-size": 11, fill: on ? "#2f6b45" : "#a8987f" }).forEach(([k, v]) => l.setAttribute(k, v));
+    l.textContent = t.name; g.append(c, l);
+  });
+}
+
+function glassIcon(x, y, k, fill, label) {
+  const g = document.createElementNS(NS, "g");
+  const u = document.createElementNS(NS, "use");
+  u.setAttribute("href", "#tulip");
+  u.setAttribute("transform", `translate(${x - 430 * k},${y - 262 * k}) scale(${k})`);
+  u.setAttribute("fill", fill); u.setAttribute("stroke", "#9fb1b5"); u.setAttribute("stroke-width", 2 / k);
+  g.append(u);
+  if (label) {
+    const t = document.createElementNS(NS, "text");
+    Object.entries({ x, y: y + 150 * k + 18, "text-anchor": "middle", "font-size": 12, fill: "#9a8a72" }).forEach(([a, v]) => t.setAttribute(a, v));
+    t.textContent = label; g.append(t);
+  }
+  return g;
+}
+
+// Raftaki ters bardaklar
+for (let i = 0; i < 7; i++) {
+  const g = glassIcon(300 + i * 34, 114, 0.28, "#ffffff", "");
+  g.setAttribute("opacity", ".75");
+  g.firstChild.setAttribute("transform", `translate(${300 + i * 34},160) scale(.28,-.28) translate(-430,-412)`);
+  $("shelfGlasses").append(g);
+}
+
+function starPath(cx, cy, R) {
+  let d = "";
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.45 : R, a = -Math.PI / 2 + i * Math.PI / 5;
+    d += (i ? "L" : "M") + (cx + r * Math.cos(a)).toFixed(1) + "," + (cy + r * Math.sin(a)).toFixed(1);
+  }
+  return d + "Z";
+}
+
+function score() {
+  const total = S.dem + S.su, ratio = total > 0 ? S.dem / total : 0;
+  const d = ratio - S.type.r, f = total - FILL;
+  let stars;
+  if (S.spilled || total < 0.5) stars = 0;
+  else if (Math.abs(d) <= 0.04 && Math.abs(f) <= 0.05) stars = 3;
+  else if (Math.abs(d) <= 0.08 && Math.abs(f) <= 0.10) stars = 2;
+  else stars = 1;
+  const color = Math.abs(d) <= 0.04 ? "Renk tam istediği gibi"
+    : d > 0 ? (d > 0.1 ? "Çok demli olmuş" : "Biraz koyu olmuş")
+    : (d < -0.1 ? "Çok açık olmuş" : "Biraz açık olmuş");
+  const fill = S.spilled ? "Bardak taştı, tabak berbat" : Math.abs(f) <= 0.05 ? "Doluluk tam çizgide"
+    : f < 0 ? "Bardak eksik kalmış" : "Ağzına kadar doldurulmuş";
+  const title = stars === 3 ? "Tam kıvamında!" : stars === 2 ? "Fena değil" : stars === 1 ? "İdare eder"
+    : S.spilled ? "Çay taştı!" : "Bu çay olmamış";
+  return { stars, color, fill, title };
+}
+
+function finish() {
+  if (S.phase !== "pour") return;
+  if (S.dem + S.su <= 0.05 && !S.spilled) return;
+  S.phase = "result"; S.holdDem = S.holdSu = false;
+  const r = score();
+  S.tips += TIPS[r.stars]; S.served++;
+  const g = $("stars"); g.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", starPath(410 + i * 70, 172 - (i === 1 ? 10 : 0), i === 1 ? 36 : 30));
+    p.setAttribute("fill", i < r.stars ? "#f2b632" : "#e7ddc9");
+    p.setAttribute("stroke", i < r.stars ? "#c98b12" : "#d6cab2"); p.setAttribute("stroke-width", 2.5);
+    p.setAttribute("stroke-linejoin", "round");
+    g.append(p);
+  }
+  const total = S.dem + S.su, mine = total > 0 ? S.dem / total : 0;
+  const cmp = $("rCompare"); cmp.innerHTML = "";
+  cmp.append(glassIcon(306, 236, 0.42, teaColor(S.type.r), "İstenen"), glassIcon(654, 236, 0.42, teaColor(mine), "Senin"));
+  $("rTitle").textContent = r.title;
+  $("rColor").textContent = r.color;
+  $("rFill").textContent = r.fill;
+  $("rTip").textContent = r.stars ? `+${TIPS[r.stars]} TL bahşiş` : "Bahşiş yok";
+  $("result").classList.remove("hidden");
+}
+
+// --- Girdi ---
+function hold(el, key) {
+  el.addEventListener("pointerdown", ev => { if (S.phase !== "pour") return; S[key] = true; el.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  const off = () => { S[key] = false; };
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => el.addEventListener(n, off));
+}
+hold($("bDem"), "holdDem"); hold($("demlik"), "holdDem");
+hold($("bSu"), "holdSu"); hold($("semaver"), "holdSu");
+$("bServe").addEventListener("click", finish);
+$("bNext").addEventListener("click", newOrder);
+addEventListener("keydown", ev => {
+  if (ev.repeat) return;
+  if (ev.code === "KeyD") S.holdDem = S.phase === "pour";
+  if (ev.code === "KeyS") S.holdSu = S.phase === "pour";
+  if (ev.code === "Enter" || ev.code === "Space") S.phase === "pour" ? finish() : newOrder();
+});
+addEventListener("keyup", ev => { if (ev.code === "KeyD") S.holdDem = false; if (ev.code === "KeyS") S.holdSu = false; });
+addEventListener("blur", () => { S.holdDem = S.holdSu = false; });
+
+// --- Döngü ---
+let paused = false, last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+  if (!paused) step(dt);
+  render(t);
+  requestAnimationFrame(frame);
+}
+
+// Test/önizleme: #demo=dem | su | sonuc | tasma
+window.CAY = { S, step, render, finish, newOrder, score };
+newOrder();
+const demo = (location.hash.match(/demo=(\w+)/) || [])[1];
+if (demo) {
+  paused = true;
+  S.type = TYPES[1]; S.table = 4; drawOrder();
+  if (demo === "dem") Object.assign(S, { dem: 0.21, pose: 1, flowDem: 1, holdDem: true });
+  if (demo === "su") Object.assign(S, { dem: 0.3, su: 0.32, flowSu: 1, holdSu: true });
+  if (demo === "sonuc") { Object.assign(S, { dem: 0.3, su: 0.55 }); finish(); }
+  if (demo === "tasma") { Object.assign(S, { dem: 0.3, su: 0.73, spilled: true }); }
+}
+if (location.hash === "#test") {
+  // Gerçek adım fonksiyonuyla oynanış: her tür için doğru dök, sonra taşır
+  paused = true; const out = [];
+  const run = (demTo, totalTo) => {
+    S.holdDem = true; while (S.dem < demTo) step(1 / 60); S.holdDem = false;
+    for (let i = 0; i < 30; i++) step(1 / 60);
+    S.holdSu = true; while (S.dem + S.su < totalTo && S.phase === "pour") step(1 / 60); S.holdSu = false;
+    for (let i = 0; i < 60; i++) step(1 / 60);
+    if (S.phase === "pour") finish();
+    return score().stars;
+  };
+  for (const t of TYPES) { newOrder(); S.type = t; out.push(t.name + ":" + run(t.r * FILL - 0.012, FILL - 0.012)); }
+  newOrder(); S.type = TYPES[0]; out.push("koyu:" + run(0.4, FILL - 0.012));
+  newOrder(); out.push("tasma:" + run(0.3, 1.2) + (S.spilled ? "/tasti" : ""));
+  document.title = "TEST " + out.join(" ") + " bahsis=" + S.tips;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
