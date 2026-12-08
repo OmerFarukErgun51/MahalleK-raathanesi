@@ -171,7 +171,7 @@ var MK = window.MK || (window.MK = {});
       G.worker.moving = !!(vx || vy);
       MK.moveWorker(vx, vy, dt);
     }
-    if (!MK.Dekor.active) MK.update(dt);
+    if (!MK.Dekor.active) { MK.update(dt); MK.Sohbet.update(dt); }
     if (mini.scene) mini.scene.update(dt);
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").classList.remove("show"); }
     hudTick();
@@ -182,6 +182,7 @@ var MK = window.MK || (window.MK = {});
     if (mini.scene) mini.scene.draw(ctx, now);
     else if (MK.Iso.on) MK.Iso.draw(ctx, now / 1000, MK.Dekor.active ? MK.Dekor.overlay : null);
     else { ctx.setTransform(1, 0, 0, 1, 0, 0); MK.drawSalon(ctx, now / 1000, MK.Dekor.active ? MK.Dekor.overlay : null); }
+    if (!mini.scene) { ctx.setTransform(1, 0, 0, 1, 0, 0); MK.Sohbet.draw(ctx); }
   }
   MK.step = step; MK.draw = draw;
 
@@ -201,6 +202,7 @@ var MK = window.MK || (window.MK = {});
     paused = true;
     const sim = s => { for (let i = 0; i < s * 20; i++) MK.update(0.05); };
     const fill = () => { MK.openShop(); sim(26); };
+    if (demo === "sohbet") { fill(); G.customers.forEach((cu, i) => { cu.delay = 0; cu.say = { text: MK.LAF.masa[i * 5 % MK.LAF.masa.length], t: 99 }; }); }
     if (demo === "salon") { fill(); G.worker.hand = { kind: "cay", variant: G.customers[0] ? G.customers[0].order.variant : "Demli", stars: 3 }; G.worker.x = 300; G.worker.y = 214; G.worker.dir = "right"; }
     if (demo === "buyuk") {
       const s = G.save; s.roomW = 24; s.floor = "dama"; s.wall = "yesil"; s.money = 1840;
