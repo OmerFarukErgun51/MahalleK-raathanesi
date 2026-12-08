@@ -369,12 +369,12 @@ var MK = window.MK || (window.MK = {});
   let bg = null, bgVer = -1;
   // --- Duvarlar: perspektifli kutu görünümü ---
   // Arka duvar yukarı doğru genişleyen yamuk; yan duvarlar arka duvarın dokusuyla eğik yüzey; önde alçak kesik duvar.
-  const WD = MK.WALL_DEPTH = 80, WH = 112, FRONT_H = 18;
+  const WD = MK.WALL_DEPTH = 56, WH = MK.WALL_H, FRONT_H = 18;
   const CAPS = { cini: "#e9dcc0", yesil: "#e4d8bc", tugla: "#d8c4a4" };
   const INK = "#2a1a12";
   function wallStrip(kind, L, wins) {
     const cv = MK.makeCanvas(L, WH), x = cv.getContext("2d");
-    MK.drawWall(x, kind, 0, L);
+    MK.drawWall(x, kind, 0, L, WH);
     wins.forEach(u => MK.drawWallItem(x, "pencere", u));
     return cv;
   }
@@ -383,7 +383,7 @@ var MK = window.MK || (window.MK = {});
     const rx = FX + roomPx, by = FY + ROWS * T, L = by - FY, cap = CAPS[s.wall] || CAPS.cini;
     // Arka duvar (yamuk)
     c.save(); c.beginPath(); c.moveTo(FX - WD, 0); c.lineTo(rx + WD, 0); c.lineTo(rx, FY); c.lineTo(FX, FY); c.closePath(); c.clip();
-    MK.drawWall(c, s.wall, FX - WD, roomPx + 2 * WD); c.restore();
+    MK.drawWall(c, s.wall, FX - WD, roomPx + 2 * WD, WH); c.restore();
     // Yan duvarlar: doku şeridi eğilerek çizilir (u = derinlik, v = yükseklik)
     const strip = wallStrip(s.wall, L, sideWindows(L));
     for (const left of [true, false]) {
@@ -438,7 +438,7 @@ var MK = window.MK || (window.MK = {});
     const c = fg.getContext("2d"), by = FY + ROWS * T, rx = FX + roomPx, d = G.door(), dx = FX + d.col * T, cap = CAPS[s.wall] || CAPS.cini;
     c.clearRect(0, 0, MK.W, MK.H);
     const h = FRONT_H, ext = WD * h / WH, top = by - h;
-    const tex = MK.makeCanvas(roomPx + 2 * WD, WH); MK.drawWall(tex.getContext("2d"), s.wall, 0, roomPx + 2 * WD);
+    const tex = MK.makeCanvas(roomPx + 2 * WD, WH); MK.drawWall(tex.getContext("2d"), s.wall, 0, roomPx + 2 * WD, WH);
     c.save(); c.beginPath(); c.moveTo(FX - ext, top); c.lineTo(rx + ext, top); c.lineTo(rx, by); c.lineTo(FX, by); c.closePath(); c.clip();
     c.imageSmoothingEnabled = false; c.drawImage(tex, 0, WH - 12 - h, roomPx + 2 * WD, h, FX - WD, top, roomPx + 2 * WD, h);
     c.fillStyle = "rgba(20,10,5,.18)"; c.fillRect(0, top, MK.W, h);
@@ -460,7 +460,7 @@ var MK = window.MK || (window.MK = {});
     drawRoomWalls(c, s, roomPx);
     (s.wallDeco || []).forEach((id, i) => { if (id && i < s.roomW / 2) MK.drawWallItem(c, id, FX + MK.WALL_SLOT * i + 32); });
     MK.drawWallDeco(c, FX, roomPx);
-    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(c, st.kind, FX + st.col * T + 24, 76); });
+    MK.STATIONS.forEach(st => { if (st.row === 0) MK.drawSign(c, st.kind, FX + st.col * T + 24, FY - 36); });
     s.carpets.forEach(k => { const [w, h] = carpetSize(k); MK.drawCarpet(c, k.kind, FX + k.x * T, FY + k.y * T, w * T, h * T); });
     buildFront(s, roomPx);
     bgVer = G.version;

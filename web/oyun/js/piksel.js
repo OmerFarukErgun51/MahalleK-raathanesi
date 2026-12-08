@@ -5,7 +5,8 @@ var MK = window.MK || (window.MK = {});
   "use strict";
   const T = MK.TILE = 32;
   MK.W = 960; MK.H = 540;
-  MK.FX = 96; MK.FY = 112;
+  MK.WALL_H = 96; // üstten görünümde duvar yüksekliği (arka duvar 0..FY)
+  MK.FX = 96; MK.FY = MK.WALL_H;
   MK.COLS = 24; MK.ROWS = 12;
   const INK = "#2a1a12";
 
@@ -310,28 +311,31 @@ var MK = window.MK || (window.MK = {});
     R(c, x, y, 2, 2, "#eef2f8"); R(c, x + 14, y, 2, 2, "#eef2f8"); R(c, x, y + 14, 2, 2, "#eef2f8"); R(c, x + 14, y + 14, 2, 2, "#eef2f8");
     R(c, x + 3, y + 3, 1, 1, "#c23b2c"); R(c, x + 12, y + 3, 1, 1, "#c23b2c"); R(c, x + 3, y + 12, 1, 1, "#c23b2c"); R(c, x + 12, y + 12, 1, 1, "#c23b2c");
   }
-  MK.drawWall = function (c, kind, x0, w) {
+  // h: duvar yüksekliği. Sıva bandı (10..66) sabit, süsler oraya asılır; alt bant ve süpürgelik h'ye göre kısalır.
+  MK.drawWall = function (c, kind, x0, w, h = 112) {
+    const B = h - 12;
     R(c, x0, 0, w, 10, "#3a2618"); R(c, x0, 8, w, 2, "#5e3b22");
     if (kind === "tugla") {
-      for (let y = 10; y < 100; y += 9) for (let x = x0 - ((y - 10) / 9 % 2) * 12; x < x0 + w; x += 24) {
+      for (let y = 10; y < B; y += 9) for (let x = x0 - ((y - 10) / 9 % 2) * 12; x < x0 + w; x += 24) {
         const xs = Math.max(x, x0), xe = Math.min(x + 23, x0 + w);
-        if (xe > xs) { const col = hash(x, y) < 0.5 ? "#a4533a" : hash(x, y) < 0.8 ? "#99492f" : "#ad5d40"; R(c, xs, y, xe - xs, 8, col); R(c, xs, y, xe - xs, 1, shade(col, 0.15)); R(c, xs, y + 7, xe - xs, 1, shade(col, -0.15)); }
+        if (xe > xs) { const col = hash(x, y) < 0.5 ? "#a4533a" : hash(x, y) < 0.8 ? "#99492f" : "#ad5d40"; R(c, xs, y, xe - xs, Math.min(8, B - y), col); R(c, xs, y, xe - xs, 1, shade(col, 0.15)); R(c, xs, y + 7, xe - xs, 1, shade(col, -0.15)); }
       }
-      for (let y = 18; y < 100; y += 9) R(c, x0, y, w, 1, "#d8c1a6");
+      for (let y = 18; y < B; y += 9) R(c, x0, y, w, 1, "#d8c1a6");
     } else {
       R(c, x0, 10, w, 58, "#efe3c8");
       for (let k = 0; k < w / 3; k++) R(c, x0 + Math.floor(hash(k, 1) * w), 12 + Math.floor(hash(k, 2) * 54), 2, 1, "#e5d6b6");
       R(c, x0, 10, w, 3, "#dccdaf");
       if (kind === "yesil") {
-        R(c, x0, 66, w, 34, "#2f6b45");
-        for (let x = x0; x < x0 + w; x += 16) { R(c, x, 66, 1, 34, "#1f4f33"); R(c, x + 1, 68, 1, 32, "#3f7f57"); R(c, x + 4, 72, 9, 24, "#2a6140"); R(c, x + 4, 72, 9, 1, "#1f4f33"); R(c, x + 4, 95, 9, 1, "#3f7f57"); }
+        const ph = B - 76;
+        R(c, x0, 66, w, B - 66, "#2f6b45");
+        for (let x = x0; x < x0 + w; x += 16) { R(c, x, 66, 1, B - 66, "#1f4f33"); R(c, x + 1, 68, 1, B - 68, "#3f7f57"); R(c, x + 4, 72, 9, ph, "#2a6140"); R(c, x + 4, 72, 9, 1, "#1f4f33"); R(c, x + 4, 71 + ph, 9, 1, "#3f7f57"); }
         R(c, x0, 66, w, 3, "#c9a24a"); R(c, x0, 69, w, 1, "#8c6c26");
       } else {
-        for (let x = x0; x < x0 + w; x += 16) for (let y = 68; y < 100; y += 16) cini(c, x, y);
+        for (let x = x0; x < x0 + w; x += 16) for (let y = 68; y < B; y += 16) cini(c, x, y);
         R(c, x0, 66, w, 2, "#1f3f75"); R(c, x0, 66, w, 1, "#c9a24a");
       }
     }
-    R(c, x0, 100, w, 12, "#5e3b22"); R(c, x0, 100, w, 2, "#7a5232"); R(c, x0, 110, w, 2, "#3a2618");
+    R(c, x0, B, w, 12, "#5e3b22"); R(c, x0, B, w, 2, "#7a5232"); R(c, x0, B + 10, w, 2, "#3a2618");
   };
   // Arka duvar: sadece lambalar (slot aralarında). Süsler MK.drawWallItem ile slotlara asılır.
   MK.drawWallDeco = function (c, x0, w) {
