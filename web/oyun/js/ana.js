@@ -238,14 +238,15 @@ var MK = window.MK || (window.MK = {});
     }
     if (demo === "karakter") {
       MK.draw = null;
-      const looks = [MK.workerLook, ...[3, 8, 15, 22, 41].map(i => MK.customerLook(i * 7 + 131))];
-      const c2 = MK.makeCanvas(480, 270), x = c2.getContext("2d");
-      x.fillStyle = "#e9dfc2"; x.fillRect(0, 0, 480, 270);
+      const looks = [MK.workerLook, ...MK.TIPLER.map(t => { for (let i = 1; ; i++) { const L = MK.customerLook(i * 7 + 131); if (L.tip === t.tip) return L; } })];
+      const PW = MK.PERSON_W + 2, PH = MK.PERSON_H + 1, c2 = MK.makeCanvas(768, 432), x = c2.getContext("2d");
+      x.fillStyle = "#e9dfc2"; x.fillRect(0, 0, 768, 432);
       looks.forEach((L, row) => ["down", "right", "up", "left"].forEach((d, k) => [0, 1, 2, 3].forEach(f => {
-        const sp = MK.person(L, d, f), cx = 12 + (k * 4 + f) * 29, cy = 8 + row * 43;
+        const sp = MK.person(L, d, f), cx = 6 + (k * 4 + f) * PW + k * 6, cy = 4 + row * PH;
         x.drawImage(sp, cx, cy);
       })));
-      ["down", "right", "up", "left"].forEach((d, k) => { x.fillStyle = "#3b2b1f"; x.font = "8px sans-serif"; x.fillText(d, 12 + k * 116, 266); });
+      ["down", "right", "up", "left"].forEach((d, k) => { x.fillStyle = "#3b2b1f"; x.font = "8px sans-serif"; x.fillText(d, 6 + k * (4 * PW + 6), 430); });
+      looks.forEach((L, row) => { x.fillStyle = "#3b2b1f"; x.font = "8px sans-serif"; x.fillText(L.tip || "garson", 728, 4 + row * PH + 30); });
       drawOverride = () => { ctx.imageSmoothingEnabled = false; ctx.drawImage(c2, 0, 0, 960, 540); };
     }
     hud(); hudTick();

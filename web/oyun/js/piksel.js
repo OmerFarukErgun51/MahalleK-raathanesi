@@ -45,16 +45,27 @@ var MK = window.MK || (window.MK = {});
   // ---------------- Karakterler ----------------
   // look: skin, hair, hairStyle(full|short|bald), mustache, cap, glasses, vest, shirt, pants, apron
   // dir: down | up | right | left ; frame 0..3 ; seated
-  MK.PERSON_W = 24; MK.PERSON_H = 33;
+  // Çizim 24x35'lik ızgarada tanımlı (şapka için üstte 2 satır pay); PERSON_SCALE ile büyütülerek boyanır.
+  // Yatayda biraz daha fazla büyütülür: tombul, yuvarlak karakterler.
+  const PS = MK.PERSON_SCALE = 1.5, PSX = MK.PERSON_SCALE_X = 1.75, POX = 2, POY = 3;
+  MK.PERSON_W = Math.round(24 * PSX); MK.PERSON_H = Math.round(35 * PS);
   MK.person = function (look, dir = "down", frame = 0, seated = false) {
     const key = "p" + JSON.stringify(look) + dir + frame + seated;
     if (cache.has(key)) return cache.get(key);
     let cv;
     if (dir === "left") cv = mirror(MK.person(look, "right", frame, seated));
-    else cv = paint(null, 24, 33, (c, raw) => drawPerson((x, y, w, h, col) => raw(x + 2, y + 1, w, h, col), look, dir, frame, seated));
+    else cv = paint(null, MK.PERSON_W, MK.PERSON_H, (c, raw) => drawPerson((x, y, w, h, col) => {
+      const X = x + POX, Y = y + POY, x0 = Math.round(X * PSX), y0 = Math.round(Y * PS);
+      raw(x0, y0, Math.round((X + w) * PSX) - x0, Math.round((Y + h) * PS) - y0, col);
+    }, look, dir, frame, seated));
     cache.set(key, cv); return cv;
   };
 
+  // Eski 24x33 karakterin (ox,oy)'ye çizildiği düzende, çizim noktası (bx,by) aynı yere gelecek şekilde çizer.
+  // Ayaklar için (9.5, 31), oturanlarda kalça için (9.5, 25) kullanılır.
+  MK.drawPerson = function (c, spr, ox, oy, bx, by) {
+    c.drawImage(spr, Math.round(ox + bx + 2 - (bx + POX) * PSX), Math.round(oy + by + 1 - (by + POY) * PS));
+  };
   function drawPerson(r, L, dir, f, seated) {
     const sk = L.skin, sS = shade(sk, -0.18), sL = shade(sk, 0.2), blush = mix(sk, "#e0645a", 0.35);
     const hair = L.hair, hL = shade(hair, 0.25), hD = shade(hair, -0.25);
@@ -64,7 +75,7 @@ var MK = window.MK || (window.MK = {});
     const apron = L.apron, aS = apron && shade(apron, -0.25), aL = apron && shade(apron, 0.15);
     const mus = L.mustache, GL = "#3a3a3a";
     const swing = f === 1 ? 1 : f === 3 ? -1 : 0, bob = seated ? 0 : (f === 1 || f === 3 ? 1 : 0);
-    const style = L.cap ? "cap" : L.hairStyle;
+    const style = L.fotr ? "fotr" : L.cap ? "cap" : L.hairStyle;
     const R2 = (x, y, w, h, c) => r(x, y + bob, w, h, c); // üst gövde yürürken hafif iner
 
     if (dir === "down" || dir === "up") {
@@ -93,6 +104,8 @@ var MK = window.MK || (window.MK = {});
         }
       }
       if (apron) {
+      if (L.stripe) { for (let sx = 3; sx < 17; sx += 3) R2(sx, 14, 1, 10, L.stripe); if (!back) R2(7, 13, 5, 1, L.stripe); }
+      if (L.tie && !back) { R2(8, 13, 3, 1, "#f4f0e6"); R2(9, 14, 1, 1, L.tie); R2(8, 15, 3, 5, L.tie); R2(9, 20, 1, 1, L.tie); R2(10, 15, 1, 5, shade(L.tie, -0.25)); }
         if (back) { R2(5, 13, 1, 7, apron); R2(13, 13, 1, 7, apron); R2(7, 20, 5, 2, apron); R2(8, 20, 3, 1, aL); R2(1, 20, 3, 7, aS); R2(15, 20, 3, 7, aS); }
         else { R2(5, 13, 1, 3, apron); R2(13, 13, 1, 3, apron); R2(5, 15, 9, 5, apron); R2(2, 20, 15, 8, apron); R2(15, 20, 2, 8, aS); R2(5, 15, 1, 4, aL); R2(7, 22, 5, 2, aS); R2(2, 20, 15, 1, aS); }
       }
@@ -119,6 +132,8 @@ var MK = window.MK || (window.MK = {});
       }
       if (style === "cap") { const cC = L.cap, cD = shade(cC, -0.3); R2(6, 0, 7, 1, cC); R2(4, 1, 11, 1, cC); R2(3, 2, 13, 2, cC); R2(6, 1, 4, 1, shade(cC, 0.2)); R2(back ? 3 : 2, 4, back ? 13 : 15, 1, cD); }
       return;
+      if (style === "fotr") { const fC = L.fotr, fD = shade(fC, -0.3), fL = shade(fC, 0.18); R2(6, -2, 7, 1, fC); R2(5, -1, 9, 2, fC); R2(9, -2, 1, 2, fD); R2(6, -1, 2, 1, fL); R2(5, 1, 9, 1, "#2a1d18"); R2(1, 2, 17, 1, fC); R2(2, 3, 15, 1, fD); }
+      if (L.tespih && !back) { const b1 = L.tespih, b2 = shade(L.tespih, -0.3), hy = 24 + (seated ? 0 : ra) + bob; r(18, hy, 1, 1, b1); r(19, hy + 1, 1, 1, b2); r(18, hy + 2, 1, 1, b1); r(19, hy + 3, 1, 1, b2); r(18, hy + 4, 2, 1, "#c23b2e"); }
     }
     // ---- Yan (sağa bakan) ----
     if (!seated) {
@@ -135,6 +150,8 @@ var MK = window.MK || (window.MK = {});
     R2(14, 16, 2, 6, shS); R2(4, 23, 10, 1, shS);
     if (vest) { R2(3, 14, 9, 10, vest); R2(4, 14, 1, 1, shirt); R2(3, 14, 2, 10, vS); R2(11, 14, 1, 10, vL); }
     if (apron) { R2(12, 15, 3, 13, apron); R2(15, 17, 1, 10, apron); R2(14, 19, 2, 8, aS); R2(5, 20, 7, 1, apron); R2(6, 13, 1, 7, apron); }
+    if (L.stripe) for (let sx = 5; sx < 15; sx += 3) R2(sx, 14, 1, 9, L.stripe);
+    if (L.tie) { R2(14, 14, 1, 1, "#f4f0e6"); R2(15, 15, 1, 5, L.tie); }
     // Kol
     if (seated) { R2(8, 15, 4, 5, shirt); R2(8, 15, 1, 5, shS); R2(10, 19, 6, 3, shirt); R2(16, 19, 2, 3, sk); }
     else { const ax = 7 + swing; R2(ax, 15, 4, 7, shirt); R2(ax, 15, 1, 7, shS); R2(ax + 3, 15, 1, 7, shS); R2(ax, 22, 4, 2, sk); }
@@ -152,19 +169,48 @@ var MK = window.MK || (window.MK = {});
     if (L.glasses) { R2(12, 5, 4, 1, GL); R2(12, 8, 4, 1, GL); R2(8, 6, 4, 1, GL); }
     if (style === "cap") { const cC = L.cap; R2(7, 0, 7, 1, cC); R2(5, 1, 10, 1, cC); R2(4, 2, 11, 2, cC); R2(3, 3, 3, 4, cC); R2(8, 1, 3, 1, shade(cC, 0.2)); R2(14, 4, 4, 1, shade(cC, -0.3)); }
   }
+    if (style === "fotr") { const fC = L.fotr, fD = shade(fC, -0.3); R2(7, -2, 7, 1, fC); R2(6, -1, 9, 2, fC); R2(7, -1, 2, 1, shade(fC, 0.18)); R2(6, 1, 9, 1, "#2a1d18"); R2(2, 2, 17, 1, fC); R2(3, 3, 15, 1, fD); }
+    if (L.tespih) {
+      const b1 = L.tespih, b2 = shade(L.tespih, -0.3);
+      if (seated) { r(16, 22, 1, 1, b1); r(17, 23, 1, 1, b2); r(16, 24, 1, 1, b1); r(16, 25, 2, 1, "#c23b2e"); }
+      else { const hx2 = 8 + swing, hy = 24 + bob; r(hx2, hy, 1, 1, b1); r(hx2 + 1, hy + 1, 1, 1, b2); r(hx2, hy + 2, 1, 1, b1); r(hx2 + 1, hy + 3, 1, 1, b2); r(hx2, hy + 4, 2, 1, "#c23b2e"); }
+    }
 
-  const HAIRS = [["#9b9b9b", "full"], ["#d8d8d8", "short"], ["#3a2c24", "full"], ["#bdbdbd", "bald"], ["#7d7d7d", "bald"], ["#4a3a30", "short"]];
-  const VESTS = ["#3b2a22", "#4a3a2a", "#2d3a4a", "#5a2a2a", "#3e4a32", "#2b2b2b", "#5b4a3a"];
-  const CAPS = ["#4a4a52", "#5b4a3a", "#2f3a46", "#3e3a34"];
+  // Kıraathane tiplemeleri. Her müşteri bir tipten türetilir; renkler tip içinde rastgele seçilir.
   const SKINS = ["#e8b48a", "#d9a077", "#c98e66"];
   MK.customerLook = function (seed) {
-    const r = k => hash(seed, k);
-    const [hair, hairStyle] = HAIRS[Math.floor(r(2) * HAIRS.length)];
+  const GRAY = ["#9b9b9b", "#bdbdbd", "#d8d8d8", "#7d7d7d"], DARK = ["#3a2c24", "#2a201b", "#4a3a30"];
+  const TIPLER = [
+    { tip: "emekli", w: 4, hair: GRAY, hairStyle: ["full", "short", "bald"], mustache: 0.95, cap: [0.6, ["#4a4a52", "#5b4a3a", "#3e3a34"]], glasses: 0.3,
+      shirt: ["#f4f0e6", "#d9e2ea", "#e6dcc8"], vest: ["#5b4a3a", "#4a3a2a", "#6b5236", "#3e4a32"], pants: ["#463b33", "#33302e", "#4a4a44"], tespih: 0.7 },
+    { tip: "dede", w: 2, hair: ["#e0e0e0", "#f0f0f0"], hairStyle: ["bald", "short"], mustache: 0.9, fotr: [0.7, ["#4a3c30", "#3a3a40", "#2e2a26"]], glasses: 0.85,
+      shirt: ["#f4f0e6"], vest: ["#2e2a26", "#3a3a40", "#4a3c30"], pants: ["#2e2a26", "#3a3a40"], tespih: 0.8 },
+    { tip: "esnaf", w: 3, hair: DARK, hairStyle: ["short", "full"], mustache: 0.9, cap: [0.15, ["#4a4a52"]], glasses: 0.15,
+      shirt: ["#c8b89a", "#9aa4ae", "#b0a088"], vest: [null, "#3b2a22", "#5a2a2a"], pants: ["#33302e", "#3a3a40"], tespih: 0.35 },
+    { tip: "memur", w: 2, hair: DARK, hairStyle: ["short"], mustache: 0.5, glasses: 0.6,
+      shirt: ["#f4f0e6", "#d9e2ea"], vest: ["#2d3a4a", "#3a3a40", "#4a4038"], pants: ["#2d3a4a", "#3a3a40"], tie: ["#7a1f1a", "#2d3a5a", "#5a4a2a"], tespih: 0.1 },
+    { tip: "genc", w: 2, hair: DARK, hairStyle: ["full", "short"], mustache: 0.15, glasses: 0.05,
+      shirt: ["#3a3a3a", "#6a2a2a", "#2f4a6a"], vest: ["#1e1e22", null], pants: ["#3a5a8a", "#2f4a74"], tespih: 0.15 },
+    { tip: "muhtar", w: 1, hair: ["#bdbdbd", "#9b9b9b"], hairStyle: ["short", "full"], mustache: 1, glasses: 0.3, fotr: [0.4, ["#2e2a26"]],
+      shirt: ["#f4f0e6"], vest: ["#2b2b2b", "#2d2f3a"], pants: ["#2b2b2b", "#2d2f3a"], tie: ["#2b2b2b", "#7a1f1a"], tespih: 0.5 },
+    { tip: "taraftar", w: 2, hair: DARK.concat(["#7d7d7d"]), hairStyle: ["short", "full", "bald"], mustache: 0.7, glasses: 0.1, cap: [0.2, ["#2f3a46"]],
+      shirt: ["#d9a62a", "#b02a2a", "#2a5aa8", "#2f7a45"], stripe: ["#1f2a5a", "#e8c43a", "#f4f0e6", "#1e1e1e"], vest: [null], pants: ["#33302e", "#3a5a8a"], tespih: 0.3 },
+  ];
+  const TESPIH = ["#c8852a", "#7a1f1a", "#2b2b2b", "#d9b25a"];
+  MK.TIPLER = TIPLER;
+    const r = k => hash(seed, k), one = (a, k) => a[Math.floor(r(k) * a.length)];
+    const tot = TIPLER.reduce((a, t) => a + t.w, 0);
+    let u = r(0) * tot, T0 = TIPLER[0];
+    for (const t of TIPLER) { if (u < t.w) { T0 = t; break; } u -= t.w; }
+    const hair = one(T0.hair, 2), dark = DARK.includes(hair);
+    const cap = T0.cap && r(6) < T0.cap[0] ? one(T0.cap[1], 7) : null;
+    const fotr = !cap && T0.fotr && r(12) < T0.fotr[0] ? one(T0.fotr[1], 7) : null;
     return {
-      skin: SKINS[Math.floor(r(1) * SKINS.length)], hair, hairStyle,
-      mustache: r(3) < 0.85 ? (hair === "#3a2c24" || hair === "#4a3a30" ? "#2e2420" : "#6e6e6e") : null,
-      shirt: r(8) < 0.8 ? "#f4f0e6" : "#d9e2ea", vest: VESTS[Math.floor(r(4) * VESTS.length)], pants: r(5) < 0.5 ? "#33302e" : "#463b33",
-      cap: r(6) < 0.3 ? CAPS[Math.floor(r(7) * CAPS.length)] : null, glasses: r(9) < 0.25,
+      tip: T0.tip, skin: one(SKINS, 1), hair, hairStyle: one(T0.hairStyle, 3),
+      mustache: r(4) < T0.mustache ? (dark ? "#2e2420" : "#6e6e6e") : null,
+      shirt: one(T0.shirt, 8), vest: one(T0.vest, 5), pants: one(T0.pants, 13), cap, fotr, glasses: r(9) < T0.glasses,
+      tie: T0.tie ? one(T0.tie, 14) : null, stripe: T0.stripe ? one(T0.stripe, 15) : null,
+      tespih: r(10) < T0.tespih ? one(TESPIH, 11) : null,
     };
   };
   MK.workerLook = { skin: "#e8b48a", hair: "#4a2e1e", hairStyle: "short", mustache: "#3a2418", shirt: "#f4f0e6", vest: null,

@@ -467,7 +467,7 @@ var MK = window.MK || (window.MK = {});
   }
 
   function personFrame(ent, moving) { return moving ? Math.floor(ent.walk * 8) % 4 : 0; }
-  function shadow(c, x, y) { c.fillStyle = "rgba(20,10,5,.28)"; c.fillRect(Math.round(x - 8), Math.round(y - 2), 16, 4); c.fillRect(Math.round(x - 6), Math.round(y - 3), 12, 6); }
+  function shadow(c, x, y) { c.fillStyle = "rgba(20,10,5,.28)"; c.fillRect(Math.round(x - 14), Math.round(y - 2), 28, 4); c.fillRect(Math.round(x - 10), Math.round(y - 4), 20, 7); }
   function drawItem(c, it, x, y) { const ic = MK.icon(it.kind, it.variant); c.drawImage(ic, Math.round(x), Math.round(y)); }
 
   MK.drawSalon = function (c, now, overlay) {
@@ -496,7 +496,7 @@ var MK = window.MK || (window.MK = {});
     });
     s.chairs.forEach((ch, i) => {
       const x = FX + ch.x * T, y = FY + ch.y * T, cu = G.customers.find(cu => cu.seat === i && SITTING.includes(cu.state));
-      const sit = () => { if (!cu) return; const p = SIT_POS[ch.dir]; c.drawImage(MK.person(cu.look, DIRNAME[ch.dir], 0, true), x + p[0], y + p[1]); };
+      const sit = () => { if (!cu) return; const p = SIT_POS[ch.dir]; MK.drawPerson(c, MK.person(cu.look, DIRNAME[ch.dir], 0, true), x + p[0], y + p[1], 9.5, 25); };
       list.push({ y: y + (ch.dir === "u" ? 30 : ch.dir === "d" ? 20 : 27), f: () => {
         if (ch.dir === "u") { MK.drawChair(c, ch.kind, x, y, "u", "seat"); sit(); MK.drawChair(c, ch.kind, x, y, "u", "front"); }
         else { MK.drawChair(c, ch.kind, x, y, ch.dir); sit(); }
@@ -506,7 +506,7 @@ var MK = window.MK || (window.MK = {});
       if (cu.delay > 0 || ["sit", "wait", "eat"].includes(cu.state)) continue;
       list.push({ y: cu.y, f: () => {
         shadow(c, cu.x, cu.y);
-        c.drawImage(MK.person(cu.look, cu.dir, personFrame(cu, true)), Math.round(cu.x - 11), Math.round(cu.y - 32));
+        MK.drawPerson(c, MK.person(cu.look, cu.dir, personFrame(cu, true)), cu.x - 11, cu.y - 32, 9.5, 31);
       } });
     }
     const w = G.worker;
@@ -514,21 +514,21 @@ var MK = window.MK || (window.MK = {});
       const moving = !!(w.path || w.moving), spr = MK.person(MK.workerLook, w.dir, personFrame(w, moving));
       const tray = () => {
         if (!w.hand) return;
-        const off = { down: [0, -12], up: [0, -16], right: [9, -13], left: [-9, -13] }[w.dir];
+        const off = { down: [0, -12], up: [0, -16], right: [9, -13], left: [-9, -13] }[w.dir].map((v, i) => v * (i ? MK.PERSON_SCALE : MK.PERSON_SCALE_X));
         const ic = MK.icon(w.hand.kind, w.hand.variant), x = Math.round(w.x + off[0]), y = Math.round(w.y + off[1]);
         R(c, x - 12, y - 1, 24, 4, "#2a1a12"); R(c, x - 11, y, 22, 2, "#b9c2c6"); R(c, x - 11, y, 22, 1, "#e6eef0");
         c.drawImage(ic, x - Math.floor(ic.width / 2), y - ic.height + 2);
       };
       shadow(c, w.x, w.y);
       if (w.dir === "up") tray();
-      c.drawImage(spr, Math.round(w.x - 11), Math.round(w.y - 32));
+      MK.drawPerson(c, spr, w.x - 11, w.y - 32, 9.5, 31);
       if (w.dir !== "up") tray();
     } });
     list.sort((a, b) => a.y - b.y).forEach(e => e.f());
     c.drawImage(fg, 0, 0);
     for (const cu of G.customers) {
       if (cu.state !== "wait") continue;
-      const [sc, sr] = seatTile(cu), top = { r: -7, l: -7, d: -9, u: -11 }[G.save.chairs[cu.seat].dir];
+      const [sc, sr] = seatTile(cu), top = { r: -7, l: -7, d: -9, u: -11 }[G.save.chairs[cu.seat].dir] - Math.round(26 * (MK.PERSON_SCALE - 1));
       const hot = w.hand && matches(cu, w.hand);
       MK.drawBubble(c, FX + sc * T + 16, FY + sr * T + top, cu.order.kind, cu.order.variant, cu.patience, hot);
     }

@@ -146,9 +146,9 @@ var MK = window.MK || (window.MK = {});
   const matches = (c, it) => c.order.kind === it.kind && c.order.variant === it.variant;
   function personAt(c, look, dir, frame, seated, X, Y) {
     const spr = MK.person(look, dir, frame, seated);
-    c.drawImage(spr, Math.round(X - 12), Math.round(Y - spr.height + 1));
+    MK.drawPerson(c, spr, X - 12, Y - 32, 9.5, seated ? 25 : 31);
   }
-  function shadow(c, X, Y) { c.fillStyle = "rgba(20,10,5,.25)"; c.beginPath(); c.ellipse(X, Y, 9, 4, 0, 0, Math.PI * 2); c.fill(); }
+  function shadow(c, X, Y) { c.fillStyle = "rgba(20,10,5,.25)"; c.beginPath(); c.ellipse(X, Y, 15, 6, 0, 0, Math.PI * 2); c.fill(); }
 
   Iso.draw = function (c, now, overlay) {
     const s = G.save;
@@ -198,7 +198,7 @@ var MK = window.MK || (window.MK = {});
     const w = G.worker;
     walker(w, MK.workerLook, !!(w.path || w.moving), (X, Y) => {
       if (!w.hand) return;
-      const off = { down: [0, -14], up: [0, -18], right: [9, -15], left: [-9, -15] }[w.dir];
+      const off = { down: [0, -14], up: [0, -18], right: [9, -15], left: [-9, -15] }[w.dir].map((v, i) => v * (i ? MK.PERSON_SCALE : MK.PERSON_SCALE_X));
       const ic = MK.icon(w.hand.kind, w.hand.variant), x = Math.round(X + off[0]), y = Math.round(Y + off[1]);
       R(c, x - 12, y - 1, 24, 4, INK); R(c, x - 11, y, 22, 2, "#b9c2c6"); R(c, x - 11, y, 22, 1, "#e6eef0");
       c.drawImage(ic, x - Math.floor(ic.width / 2), y - ic.height + 2);
@@ -208,7 +208,7 @@ var MK = window.MK || (window.MK = {});
     for (const cu of G.customers) {
       if (cu.state !== "wait") continue;
       const ch = s.chairs[cu.seat], [X, Y] = P(ch.x + 0.5, ch.y + 0.5, 12);
-      MK.drawBubble(c, X, Y - 30, cu.order.kind, cu.order.variant, cu.patience, !!(w.hand && matches(cu, w.hand)));
+      MK.drawBubble(c, X, Y - 30 - Math.round(26 * (MK.PERSON_SCALE - 1)), cu.order.kind, cu.order.variant, cu.patience, !!(w.hand && matches(cu, w.hand)));
     }
     if (overlay) { c.save(); isoMatrix(c); overlay(c); c.restore(); }
   };
