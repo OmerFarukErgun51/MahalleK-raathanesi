@@ -61,12 +61,12 @@ var MK = window.MK || (window.MK = {});
     }, look, dir, frame, seated));
     cache.set(key, cv); return cv;
   };
-
   // Eski 24x33 karakterin (ox,oy)'ye çizildiği düzende, çizim noktası (bx,by) aynı yere gelecek şekilde çizer.
   // Ayaklar için (9.5, 31), oturanlarda kalça için (9.5, 25) kullanılır.
   MK.drawPerson = function (c, spr, ox, oy, bx, by) {
     c.drawImage(spr, Math.round(ox + bx + 2 - (bx + POX) * PSX), Math.round(oy + by + 1 - (by + POY) * PS));
   };
+
   function drawPerson(r, L, dir, f, seated) {
     const sk = L.skin, sS = shade(sk, -0.18), sL = shade(sk, 0.2), blush = mix(sk, "#e0645a", 0.35);
     const hair = L.hair, hL = shade(hair, 0.25), hD = shade(hair, -0.25);
@@ -104,9 +104,9 @@ var MK = window.MK || (window.MK = {});
           R2(9, 17, 1, 1, "#b8ae9c"); R2(9, 20, 1, 1, "#b8ae9c"); R2(4, 19, 2, 1, vS); R2(13, 19, 2, 1, vS);
         }
       }
-      if (apron) {
       if (L.stripe) { for (let sx = 3; sx < 17; sx += 3) R2(sx, 14, 1, 10, L.stripe); if (!back) R2(7, 13, 5, 1, L.stripe); }
       if (L.tie && !back) { R2(8, 13, 3, 1, "#f4f0e6"); R2(9, 14, 1, 1, L.tie); R2(8, 15, 3, 5, L.tie); R2(9, 20, 1, 1, L.tie); R2(10, 15, 1, 5, shade(L.tie, -0.25)); }
+      if (apron) {
         if (back) { R2(5, 13, 1, 7, apron); R2(13, 13, 1, 7, apron); R2(7, 20, 5, 2, apron); R2(8, 20, 3, 1, aL); R2(1, 20, 3, 7, aS); R2(15, 20, 3, 7, aS); }
         else { R2(5, 13, 1, 3, apron); R2(13, 13, 1, 3, apron); R2(5, 15, 9, 5, apron); R2(2, 20, 15, 8, apron); R2(15, 20, 2, 8, aS); R2(5, 15, 1, 4, aL); R2(7, 22, 5, 2, aS); R2(2, 20, 15, 1, aS); }
       }
@@ -132,9 +132,9 @@ var MK = window.MK || (window.MK = {});
         if (L.glasses) { R2(5, 5, 3, 1, GL); R2(11, 5, 3, 1, GL); R2(5, 8, 3, 1, GL); R2(11, 8, 3, 1, GL); R2(4, 6, 1, 2, GL); R2(14, 6, 1, 2, GL); R2(8, 6, 3, 1, GL); }
       }
       if (style === "cap") { const cC = L.cap, cD = shade(cC, -0.3); R2(6, 0, 7, 1, cC); R2(4, 1, 11, 1, cC); R2(3, 2, 13, 2, cC); R2(6, 1, 4, 1, shade(cC, 0.2)); R2(back ? 3 : 2, 4, back ? 13 : 15, 1, cD); }
-      return;
       if (style === "fotr") { const fC = L.fotr, fD = shade(fC, -0.3), fL = shade(fC, 0.18); R2(6, -2, 7, 1, fC); R2(5, -1, 9, 2, fC); R2(9, -2, 1, 2, fD); R2(6, -1, 2, 1, fL); R2(5, 1, 9, 1, "#2a1d18"); R2(1, 2, 17, 1, fC); R2(2, 3, 15, 1, fD); }
       if (L.tespih && !back) { const b1 = L.tespih, b2 = shade(L.tespih, -0.3), hy = 24 + (seated ? 0 : ra) + bob; r(18, hy, 1, 1, b1); r(19, hy + 1, 1, 1, b2); r(18, hy + 2, 1, 1, b1); r(19, hy + 3, 1, 1, b2); r(18, hy + 4, 2, 1, "#c23b2e"); }
+      return;
     }
     // ---- Yan (sağa bakan) ----
     if (!seated) {
@@ -150,9 +150,9 @@ var MK = window.MK || (window.MK = {});
     R2(5, 13, 8, 1, shirt); R2(4, 14, 10, 2, shirt); R2(3, 16, 13, 6, shirt); R2(4, 22, 11, 2, shirt); R2(15, 17, 1, 4, shirt);
     R2(14, 16, 2, 6, shS); R2(4, 23, 10, 1, shS);
     if (vest) { R2(3, 14, 9, 10, vest); R2(4, 14, 1, 1, shirt); R2(3, 14, 2, 10, vS); R2(11, 14, 1, 10, vL); }
-    if (apron) { R2(12, 15, 3, 13, apron); R2(15, 17, 1, 10, apron); R2(14, 19, 2, 8, aS); R2(5, 20, 7, 1, apron); R2(6, 13, 1, 7, apron); }
     if (L.stripe) for (let sx = 5; sx < 15; sx += 3) R2(sx, 14, 1, 9, L.stripe);
     if (L.tie) { R2(14, 14, 1, 1, "#f4f0e6"); R2(15, 15, 1, 5, L.tie); }
+    if (apron) { R2(12, 15, 3, 13, apron); R2(15, 17, 1, 10, apron); R2(14, 19, 2, 8, aS); R2(5, 20, 7, 1, apron); R2(6, 13, 1, 7, apron); }
     // Kol
     if (seated) { R2(8, 15, 4, 5, shirt); R2(8, 15, 1, 5, shS); R2(10, 19, 6, 3, shirt); R2(16, 19, 2, 3, sk); }
     else { const ax = 7 + swing; R2(ax, 15, 4, 7, shirt); R2(ax, 15, 1, 7, shS); R2(ax + 3, 15, 1, 7, shS); R2(ax, 22, 4, 2, sk); }
@@ -169,17 +169,16 @@ var MK = window.MK || (window.MK = {});
     if (mus) { R2(12, 9, 5, 1, mus); R2(12, 10, 2, 1, mus); R2(15, 10, 1, 1, "#9a4a40"); } else R2(14, 10, 2, 1, "#9a4a40");
     if (L.glasses) { R2(12, 5, 4, 1, GL); R2(12, 8, 4, 1, GL); R2(8, 6, 4, 1, GL); }
     if (style === "cap") { const cC = L.cap; R2(7, 0, 7, 1, cC); R2(5, 1, 10, 1, cC); R2(4, 2, 11, 2, cC); R2(3, 3, 3, 4, cC); R2(8, 1, 3, 1, shade(cC, 0.2)); R2(14, 4, 4, 1, shade(cC, -0.3)); }
-  }
     if (style === "fotr") { const fC = L.fotr, fD = shade(fC, -0.3); R2(7, -2, 7, 1, fC); R2(6, -1, 9, 2, fC); R2(7, -1, 2, 1, shade(fC, 0.18)); R2(6, 1, 9, 1, "#2a1d18"); R2(2, 2, 17, 1, fC); R2(3, 3, 15, 1, fD); }
     if (L.tespih) {
       const b1 = L.tespih, b2 = shade(L.tespih, -0.3);
       if (seated) { r(16, 22, 1, 1, b1); r(17, 23, 1, 1, b2); r(16, 24, 1, 1, b1); r(16, 25, 2, 1, "#c23b2e"); }
       else { const hx2 = 8 + swing, hy = 24 + bob; r(hx2, hy, 1, 1, b1); r(hx2 + 1, hy + 1, 1, 1, b2); r(hx2, hy + 2, 1, 1, b1); r(hx2 + 1, hy + 3, 1, 1, b2); r(hx2, hy + 4, 2, 1, "#c23b2e"); }
     }
+  }
 
   // Kıraathane tiplemeleri. Her müşteri bir tipten türetilir; renkler tip içinde rastgele seçilir.
   const SKINS = ["#e8b48a", "#d9a077", "#c98e66"];
-  MK.customerLook = function (seed) {
   const GRAY = ["#9b9b9b", "#bdbdbd", "#d8d8d8", "#7d7d7d"], DARK = ["#3a2c24", "#2a201b", "#4a3a30"];
   const TIPLER = [
     { tip: "emekli", w: 4, hair: GRAY, hairStyle: ["full", "short", "bald"], mustache: 0.95, cap: [0.6, ["#4a4a52", "#5b4a3a", "#3e3a34"]], glasses: 0.3,
@@ -199,6 +198,7 @@ var MK = window.MK || (window.MK = {});
   ];
   const TESPIH = ["#c8852a", "#7a1f1a", "#2b2b2b", "#d9b25a"];
   MK.TIPLER = TIPLER;
+  MK.customerLook = function (seed) {
     const r = k => hash(seed, k), one = (a, k) => a[Math.floor(r(k) * a.length)];
     const tot = TIPLER.reduce((a, t) => a + t.w, 0);
     let u = r(0) * tot, T0 = TIPLER[0];
