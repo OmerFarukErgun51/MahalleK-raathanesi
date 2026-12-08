@@ -1,0 +1,14 @@
+/Library/
+/Temp/
+/Logs/
+/obj/
+/UserSettings/
+/Builds/
+*.csproj
+*.sln
+*.log
+
+# Başka oyunlara ait referans ekran görüntüleri (telifli, depoya konmaz)
+cbb1bbede7de727007d10b577ffe7be9.jpg
+unnamed.png
+unnamed.webp
