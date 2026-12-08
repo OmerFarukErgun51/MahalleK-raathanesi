@@ -188,6 +188,11 @@ var MK = window.MK || (window.MK = {});
         if (front) drawChairBack(c, ch, k);
       } });
     });
+    for (const p of s.plants) list.push({ k: p.x + p.y + 1, f: () => {
+      const [X, Y] = P(p.x + 0.5, p.y + 0.5), spr = MK.plantSprite(p.kind);
+      c.fillStyle = "rgba(20,10,5,.25)"; c.beginPath(); c.ellipse(X, Y, 11, 5, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(spr, Math.round(X - 16), Math.round(Y - spr.height + 4));
+    } });
     const walker = (ent, look, moving, extra) => {
       const [gx, gy] = gridOf(ent.x, ent.y);
       list.push({ k: gx + gy + 0.3, f: () => {

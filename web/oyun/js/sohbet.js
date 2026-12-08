@@ -27,6 +27,16 @@ var MK = window.MK || (window.MK = {});
     genc: ["Abi priz var mı?", "Şarjım bitti ya.", "İş arıyorum abi.", "Askerlik yoklaması geldi."],
     muhtar: ["Seçimde oyunuzu bekliyoruz.", "Sokağın lambası tamir olacak.", "Mahallede kim taşınmış?", "İkametgâh lazımsa bana gelin."],
     taraftar: ["Hakem yine kör!", "Bu sene şampiyonuz!", "Transfer yapmıyor bu yönetim.", "Akşam maç var, kaçırmayın."],
+    // Dekora dair (masanın keyfine göre)
+    hali: ["Kilim el dokuması mı bu?", "Halı ne güzel, ev gibi oldu.", "Bu kilim memlekettekine benziyor."],
+    saksi: ["Çiçekler mis gibi kokuyor.", "Sardunyalar ne güzel açmış.", "Fesleğen kokusu iyi geldi."],
+    duvar: ["Şu hat levhasına bak hele.", "Eski fotoğraflar ne güzel.", "Çiniler pek yakışmış."],
+    kasvet: ["Burası pek kasvetli be.", "Bir çiçek koysan fena olmaz usta.", "Duvarlar çıplak kalmış."],
+    // Girişte mekâna tepki
+    giris_iyi: ["Maşallah, ne güzel olmuş burası!", "Mekân şenlenmiş!", "Oh, insan burada dinleniyor.", "Eskisinden de güzel olmuş."],
+    giris_kotu: ["Burası pek kasvetli...", "Hiç süs püs yok be.", "Bu ne soğuk mekân böyle."],
+    giris_kirli: ["Yerler ne kirli böyle!", "Usta, bir süpürge vursan?", "Ayakkabım yapıştı yere."],
+    don: ["Burası bana göre değil.", "Başka kahveye gideyim en iyisi.", "Yok, ben dönüyorum."],
     kizgin: ["Bir daha mı? Yok!", "Bu ne bekletme yahu!", "Karşıdaki kahveye gidiyorum.", "Pes doğrusu!"],
   };
   MK.LAF = LAF;
@@ -37,6 +47,15 @@ var MK = window.MK || (window.MK = {});
     c.say = { text: pick(LAF[kind]), t: SHOW };
   }
 
+  // Masanın keyfi yüksekse en güçlü dekora, düşükse kasvete dair laf (%25)
+  function dekorLaf(c) {
+    if (Math.random() >= 0.25) return null;
+    const k = MK.tableKeyif(c.table);
+    if (k.puan < 0.15) return "kasvet";
+    if (k.puan < 0.5) return null;
+    const best = [["hali", k.hali], ["saksi", k.saksi], ["duvar", k.duvar]].sort((a, b) => b[1] - a[1])[0];
+    return best[1] > 0 ? best[0] : null;
+  }
   MK.Sohbet = {
     update(dt) {
       for (const c of G.customers) {
@@ -51,10 +70,15 @@ var MK = window.MK || (window.MK = {});
           else if (st === "out" && (c.angry || Math.random() < 0.5)) say(c, c.angry ? "kizgin" : "gidis");
           c.chatIn = 3 + Math.random() * 6;
         }
+        if (c.mood && !c.moodSaid) { // girişteki tepki (geliş selamından önce gelir)
+          c.moodSaid = true;
+          const kind = { iyi: "giris_iyi", kotu: "giris_kotu", kirli: "giris_kirli", don: "don" }[c.mood];
+          if (kind && (c.mood === "don" || Math.random() < 0.7)) say(c, kind);
+        }
         if (st === "wait" && c.patience < 0.35 && !c.complained) { c.complained = true; say(c, "sabir"); }
         if (["sit", "wait", "eat"].includes(st)) {
           c.chatIn = (c.chatIn ?? 4) - dt;
-          if (c.chatIn <= 0) { c.chatIn = 6 + Math.random() * 9; if (!c.say && Math.random() < 0.55) say(c, LAF[c.look.tip] && Math.random() < 0.5 ? c.look.tip : "masa"); }
+          if (c.chatIn <= 0) { c.chatIn = 6 + Math.random() * 9; if (!c.say && Math.random() < 0.55) say(c, dekorLaf(c) || (LAF[c.look.tip] && Math.random() < 0.5 ? c.look.tip : "masa")); }
         }
       }
     },

@@ -47,6 +47,7 @@ var MK = window.MK || (window.MK = {});
       `<div class="r-stars">${[0, 1, 2].map(i => `<i class="${i < s.stars ? "on" : ""}">★</i>`).join("")}</div>` +
       `<p>Servis: <b>${s.served}</b> · Kızıp giden: <b>${s.angry}</b></p><p>Kazanç: <b>₺${s.earned}</b> (bahşiş ₺${s.tips})</p>` +
       `<p>Temizlenen parsel: <b>${s.cleaned}</b> · Kirli kalan: <b>${s.dirty}</b></p>` +
+      `<p>Mekân keyfi: <b>%${s.keyif}</b> · Kapıdan dönen: <b>${s.turned}</b></p>` +
       `<p>İtibar: <b>${s.itibar >= 0 ? "+" : ""}${s.itibar}</b> · ${s.unvan}</p>` + (s.yeniUnvan ? `<p class="r-up">Yeni ünvan: ${s.unvan}</p>` : "") +
       `<p class="dim">Dekor ve genişletme için parayı harca, sonra yeni güne başla.</p>` +
       `<button class="btn go">Devam</button></div>`;
@@ -188,7 +189,7 @@ var MK = window.MK || (window.MK = {});
     if (mini.scene) mini.scene.draw(ctx, now);
     else if (MK.Iso.on) MK.Iso.draw(ctx, now / 1000, MK.Dekor.active ? MK.Dekor.overlay : null);
     else { ctx.setTransform(1, 0, 0, 1, 0, 0); MK.drawSalon(ctx, now / 1000, MK.Dekor.active ? MK.Dekor.overlay : null); }
-    if (!mini.scene) { ctx.setTransform(1, 0, 0, 1, 0, 0); MK.Sohbet.draw(ctx); }
+    if (!mini.scene) { ctx.setTransform(1, 0, 0, 1, 0, 0); MK.Sohbet.draw(ctx); MK.Dekor.drawKeyif(ctx); }
   }
   MK.step = step; MK.draw = draw;
 
@@ -208,6 +209,11 @@ var MK = window.MK || (window.MK = {});
     paused = true;
     const sim = s => { for (let i = 0; i < s * 20; i++) MK.update(0.05); };
     const fill = () => { MK.openShop(); sim(26); };
+    if (demo === "keyif") {
+      const s = G.save; s.wallDeco = ["cinipano", "hat", "pencere", "oyma", "fotograf", "pencere"];
+      [[0, 3, "sardunya"], [5, 3, "feslegen"], [0, 7, "kaucuk"], [5, 7, "begonya"], [10, 3, "sardunya"], [11, 7, "kaucuk"]].forEach(([x, y, kind]) => s.plants.push({ x, y, kind }));
+      MK.rebuildGrid(); G.version++; MK.Dekor.open(); MK.Dekor.tab = "saksi"; MK.Dekor.render();
+    }
     if (demo === "kir") { fill(); [[3, 3, 0.3], [4, 3, 0.6], [5, 7, 0.9], [9, 2, 0.5], [2, 7, 0.95], [10, 9, 0.35], [6, 10, 0.8]].forEach(([c, r, v]) => MK.soil(c, r, v)); }
     if (demo === "sohbet") { fill(); G.customers.forEach((cu, i) => { cu.delay = 0; cu.say = { text: MK.LAF.masa[i * 5 % MK.LAF.masa.length], t: 99 }; }); }
     if (demo === "salon") { fill(); G.worker.hand = { kind: "cay", variant: G.customers[0] ? G.customers[0].order.variant : "Demli", stars: 3 }; G.worker.x = 300; G.worker.y = 214; G.worker.dir = "right"; }
@@ -393,6 +399,24 @@ var MK = window.MK || (window.MK = {});
       MK.Dekor.cancelMove();
     }
     MK.Iso.on = false; MK.Dekor.close(); MK.draw(performance.now());
+    // Dekor keyfi: saksı ekle, masanın keyfi artar; saksı yolu kapatır
+    { MK.Dekor.open(); const k0 = MK.tableKeyif(0).puan, b = MK.tableBox(0), px = b.x0 - 1, py = b.y0;
+      MK.Dekor.tab = "saksi"; MK.Dekor.render(); document.querySelector("#dekor .d-item").click();
+      const n0 = G.save.plants.length; at(px, py);
+      ok("saksı ekle", G.save.plants.length === n0 + 1 && G.grid[py][px] === 5, JSON.stringify([px, py, MK.canPlace("plant", { x: px, y: py })]));
+      ok("saksı keyfi artırır", MK.tableKeyif(0).puan > k0, k0 + " -> " + MK.tableKeyif(0).puan);
+      const k1 = MK.tableKeyif(0).puan; G.save.wallDeco[1] = "cinipano"; ok("duvar paneli keyfi artırır", MK.tableKeyif(0).puan > k1);
+      MK.Dekor.close(); }
+    // Girişte mekân etkisi: kasvetli salondan dönen olur, güzel salonda "iyi" tepki
+    { const s = G.save, keep = { deco: s.wallDeco.slice(), carpets: s.carpets.slice(), plants: s.plants.slice(), donus: MK.CFG.giris.donus };
+      s.wallDeco = s.wallDeco.map(() => null); s.carpets = []; s.plants = []; MK.rebuildGrid(); MK.CFG.giris.donus = 1;
+      const cu = { state: "in", x: 0, y: 0 }; MK.girisTepki(cu);
+      ok("kasvetli salondan kapıda dönülür", cu.mood === "don" && cu.state === "out", MK.salonKeyif());
+      Object.assign(s, { wallDeco: keep.deco, carpets: keep.carpets }); MK.CFG.giris.donus = keep.donus;
+      s.wallDeco = s.wallDeco.map(() => "cinipano"); s.tables.forEach((t, i) => { const b = MK.tableBox(i); s.plants.push({ x: b.x0 - 1, y: b.y0, kind: "kaucuk" }); });
+      const cu2 = { state: "in", x: 0, y: 0 }; const d0 = { ...s.dirt }; s.dirt = {}; MK.girisTepki(cu2);
+      ok("güzel salonda iyi tepki", cu2.mood === "iyi", MK.salonKeyif());
+      s.plants = keep.plants; s.dirt = d0; s.wallDeco = keep.deco; MK.rebuildGrid(); }
     // Kir: parsel kirlenir, garson temizler
     { G.worker.hand = null; const [kc, kr] = MK.tileOf(G.worker.x, G.worker.y); MK.soil(kc, kr, 0.6);
       const kt = MK.nearestTarget(); ok("kirli parsel hedef", kt && kt.type === "kir" && MK.actionLabel(kt) === "Temizle");

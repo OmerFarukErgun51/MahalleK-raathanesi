@@ -11,16 +11,17 @@ var MK = window.MK || (window.MK = {});
   const D = MK.Dekor = { active: false, tab: "zemin", pick: null, rot: 0, sel: null, selType: null, moving: null, movingType: null, grabOff: [0, 0], carryOrig: null, hover: null, hoverPx: null, drag: null, small: false, lastClick: null, DBL_MS: 400 };
 
   const TABS = [
-    ["zemin", "Zemin"], ["duvar", "Duvar"], ["sus", "Duvar süsü"], ["masa", "Masa"], ["sandalye", "Sandalye"], ["hali", "Halı"], ["genislet", "Genişlet"],
+    ["zemin", "Zemin"], ["duvar", "Duvar"], ["sus", "Duvar süsü"], ["masa", "Masa"], ["sandalye", "Sandalye"], ["hali", "Halı"], ["saksi", "Saksı"], ["genislet", "Genişlet"],
   ];
   // Eşya sekmeleri: tür, katalog, kayıt listesi, sahiplik öneki, yerleştirme taban fiyatı
   const OBJ = {
     masa: { type: "table", cat: () => MK.TABLES, list: () => G.save.tables, pre: "", base: 80, name: "Masa" },
     sandalye: { type: "chair", cat: () => MK.CHAIRS, list: () => G.save.chairs, pre: "c-", base: 30, name: "Sandalye" },
+    saksi: { type: "plant", cat: () => MK.PLANTS, list: () => G.save.plants, pre: "p-", base: 20, name: "Saksı" },
     hali: { type: "carpet", cat: () => Object.fromEntries(Object.entries(MK.CARPETS).filter(([id]) => id !== "yok")), list: () => G.save.carpets, pre: "", base: 40, name: "Halı" },
   };
-  const TYPE_TAB = { table: "masa", chair: "sandalye", carpet: "hali" };
-  const TYPE_NAME = { table: "Masa", chair: "Sandalye", carpet: "Halı" };
+  const TYPE_TAB = { table: "masa", chair: "sandalye", carpet: "hali", plant: "saksi" };
+  const TYPE_NAME = { table: "Masa", chair: "Sandalye", carpet: "Halı", plant: "Saksı" };
   const CHAIR_DIRS = ["r", "d", "l", "u"];
   const free = () => MK.CFG.freeMode;
   const priceTag = n => n ? "₺" + n : "ücretsiz";
@@ -36,7 +37,7 @@ var MK = window.MK || (window.MK = {});
   const changed = () => { G.version++; MK.rebuildGrid(); MK.store(); MK.hud(); };
 
   // --- Türden bağımsız konum yardımcıları (tezgâhlar col/row, eşyalar x/y tutar) ---
-  const listOf = type => ({ table: G.save.tables, chair: G.save.chairs, carpet: G.save.carpets, station: MK.STATIONS })[type];
+  const listOf = type => ({ table: G.save.tables, chair: G.save.chairs, carpet: G.save.carpets, plant: G.save.plants, station: MK.STATIONS })[type];
   const posOf = (type, o) => type === "station" ? [o.col, o.row] : [o.x, o.y];
   const setPos = (type, o, x, y) => { if (type === "station") { o.col = x; o.row = y; } else { o.x = x; o.y = y; } };
   const cand = (type, o, x, y) => type === "station" ? { x, y } : { ...o, x, y }; // canPlace'e verilecek aday
@@ -52,6 +53,7 @@ var MK = window.MK || (window.MK = {});
     else if (tab === "sus") { c.save(); c.translate(0, -4); MK.drawWall(c, G.save.wall, 0, 128); MK.drawWallItem(c, id, 64); c.restore(); }
     else if (tab === "hali") { floorBg(c); MK.drawCarpet(c, id, 0, 0, 128, 96); }
     else if (tab === "masa") { floorBg(c); MK.drawTable(c, id, 32, 42); if (MK.TABLES[id].felt) MK.drawGame(c, 52, 46, 0); }
+    else if (tab === "saksi") { floorBg(c); MK.drawPlant(c, id, 48, 50); }
     else if (tab === "sandalye") { floorBg(c); MK.drawChair(c, id, 8, 30, "r"); MK.drawChair(c, id, 48, 30, "d"); MK.drawChair(c, id, 88, 30, "l"); }
     cv.className = "pix"; return cv;
   }
@@ -101,6 +103,7 @@ var MK = window.MK || (window.MK = {});
   };
   function rotated(type, o, dir) {
     if (type === "chair") return { ...o, dir: CHAIR_DIRS[(CHAIR_DIRS.indexOf(o.dir) + (dir < 0 ? 3 : 1)) % 4] };
+    if (type === "plant") return { ...o };
     return { ...o, rot: o.rot ? 0 : 1 };
   }
   // dir: +1 saat yönü, -1 ters (tekerlek yönüne göre)
@@ -121,6 +124,7 @@ var MK = window.MK || (window.MK = {});
   function newObj(o, c, r) {
     const kind = D.pick;
     if (o.type === "chair") return { x: c, y: r, dir: CHAIR_DIRS[D.rot % 4], kind };
+    if (o.type === "plant") return { x: c, y: r, kind };
     return { x: c, y: r, rot: D.rot % 2, kind };
   }
 
@@ -228,7 +232,7 @@ var MK = window.MK || (window.MK = {});
 
   // Tıklanan karodaki eşya: önce sandalye, sonra masa, tezgâh, en son halı
   function objectAt(c, r) {
-    for (const type of ["chair", "table", "station", "carpet"]) {
+    for (const type of ["chair", "plant", "table", "station", "carpet"]) {
       const list = listOf(type);
       for (let i = list.length - 1; i >= 0; i--) if (fp(type, list[i]).some(([x, y]) => x === c && y === r)) return { type, obj: list[i] };
     }
@@ -237,9 +241,9 @@ var MK = window.MK || (window.MK = {});
   D.objectAt = objectAt;
   // Ekranda görünen eşyaya göre seçim (eşyalar yerden yüksek çizilir; zemindeki kareye bakmak üstüne tıklamayı kaçırır).
   // sx, sy: kanvas koordinatı (görünüme göre). Önde duran eşya kazanır; halı ancak üstünde başka eşya yoksa seçilir.
-  const HEIGHT = { chair: 30, table: 24, station: 44, carpet: 0 }, TOP_LIFT = { chair: 22, table: 10, station: 28, carpet: 0 };
-  const PRIO = { chair: 3, table: 2, station: 1, carpet: 0 };
-  const INSET = { chair: 0.18, table: 0.06, station: 0.05, carpet: 0 };
+  const HEIGHT = { chair: 30, plant: 40, table: 24, station: 44, carpet: 0 }, TOP_LIFT = { chair: 22, plant: 18, table: 10, station: 28, carpet: 0 };
+  const PRIO = { chair: 3, plant: 3, table: 2, station: 1, carpet: 0 };
+  const INSET = { chair: 0.18, plant: 0.2, table: 0.06, station: 0.05, carpet: 0 };
   function hull(p) { // dışbükey zarf (monotone chain)
     p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
@@ -253,7 +257,7 @@ var MK = window.MK || (window.MK = {});
   }
   function pickAt(sx, sy) {
     let best = null, bestScore = -1e9;
-    for (const type of ["chair", "table", "station", "carpet"]) for (const obj of listOf(type)) {
+    for (const type of ["chair", "plant", "table", "station", "carpet"]) for (const obj of listOf(type)) {
       const t = fp(type, obj), xs = t.map(p => p[0]), ys = t.map(p => p[1]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
       let hit;
@@ -360,8 +364,20 @@ var MK = window.MK || (window.MK = {});
     if (type === "station") MK.drawStation(c, o.kind, px, py, 0);
     else if (type === "table") o.rot ? MK.drawTableV(c, o.kind, px, py) : MK.drawTable(c, o.kind, px, py);
     else if (type === "chair") MK.drawChair(c, o.kind, px, py, o.dir);
+    else if (type === "plant") MK.drawPlant(c, o.kind, px, py);
     else { const [w, h] = MK.carpetSize(o); MK.drawCarpet(c, o.kind, px, py, w * T, h * T); }
   }
+  // Dekor modunda her masanın keyfi: 5 nokta (ekran koordinatında, iki görünümde)
+  D.drawKeyif = function (c) {
+    if (!D.active) return;
+    G.save.tables.forEach((t, i) => {
+      const k = MK.tableKeyif(i).puan, n = Math.round(k * 5), w = t.rot ? 1 : 2, h = t.rot ? 2 : 1;
+      const [x, y] = MK.Iso.on ? MK.Iso.screen(t.x + w / 2, t.y + h / 2, 46) : [FX + (t.x + w / 2) * T, FY + t.y * T - 14];
+      const x0 = Math.round(x - 27), y0 = Math.round(y - 6);
+      R(c, x0, y0, 54, 11, "rgba(23,28,40,.9)");
+      for (let j = 0; j < 5; j++) { R(c, x0 + 4 + j * 10, y0 + 3, 6, 5, j < n ? (k >= 0.6 ? "#7fd06a" : "#f2c66d") : "#3a4058"); }
+    });
+  };
   D.overlay = function (c) {
     const s = G.save;
     placeBar();

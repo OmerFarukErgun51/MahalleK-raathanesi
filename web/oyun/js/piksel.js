@@ -357,6 +357,9 @@ var MK = window.MK || (window.MK = {});
     tabak: { name: "Tabak rafı", price: 70 },
     ayna: { name: "Ayna", price: 90 },
     nazar: { name: "Nazarlık", price: 30 },
+    cinipano: { name: "Çini pano", price: 140 },
+    oyma: { name: "Oyma ahşap panel", price: 120 },
+    fotograf: { name: "Eski fotoğraflar", price: 70 },
   };
   function disc(c, cx, cy, r, col) { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(c, cx - w, cy + dy, 2 * w + 1, 1, col); } }
   MK.drawWallItem = function (c, id, cx) {
@@ -409,6 +412,29 @@ var MK = window.MK || (window.MK = {});
       for (let dy = -17; dy <= 17; dy++) { const w = Math.round(10 * Math.sqrt(1 - (dy / 17.5) ** 2)); R(c, cx - w, 36 + dy, 2 * w, 1, mix("#cfe0e4", "#8fa8b0", (dy + 17) / 34)); }
       for (let i = 0; i < 8; i++) R(c, cx - 6 + i, 30 - i, 1, 1, "#ffffff"), R(c, cx - 3 + i, 40 - i, 1, 1, "rgba(255,255,255,.6)");
       R(c, cx - 2, 14, 4, 2, "#f0d070"); R(c, cx - 1, 56, 2, 2, "#f0d070");
+    } else if (id === "cinipano") { // 3x3 çini, altın çerçeve
+      R(c, x - 1, 13, 46, 46, INK); R(c, x, 14, 44, 44, "#c9a24a"); R(c, x, 14, 44, 1, "#f0d070");
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const tx = x + 3 + i * 13, ty = 17 + j * 13;
+        R(c, tx, ty, 12, 12, "#2a58a0"); R(c, tx + 1, ty + 1, 10, 10, "#eef2f8");
+        R(c, tx + 5, ty + 2, 2, 8, "#2f6fb8"); R(c, tx + 2, ty + 5, 8, 2, "#2f6fb8"); R(c, tx + 5, ty + 5, 2, 2, (i + j) % 2 ? "#c23b2c" : "#3aa0a8");
+        R(c, tx + 2, ty + 2, 1, 1, "#3aa0a8"); R(c, tx + 9, ty + 9, 1, 1, "#3aa0a8");
+      }
+    } else if (id === "oyma") { // oyma ahşap panel, ortada rozet
+      R(c, x - 1, 11, 46, 50, INK); R(c, x, 12, 44, 48, "#7a4a2a"); R(c, x, 12, 44, 2, "#a8743f"); R(c, x, 58, 44, 2, "#4e2f1a");
+      R(c, x + 4, 16, 36, 40, "#6b4226"); R(c, x + 4, 16, 36, 1, "#4e2f1a"); R(c, x + 4, 55, 36, 1, "#9a6238");
+      for (let k = 0; k < 4; k++) { R(c, x + 6 + k * 9, 18, 6, 2, "#9a6238"); R(c, x + 6 + k * 9, 52, 6, 2, "#9a6238"); }
+      disc(c, cx, 36, 10, "#4e2f1a"); disc(c, cx, 36, 9, "#9a6238"); disc(c, cx, 36, 6, "#7a4a2a"); disc(c, cx, 36, 3, "#c9a24a");
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; R(c, Math.round(cx + Math.cos(a) * 8), Math.round(36 + Math.sin(a) * 8), 1, 1, "#c9a24a"); }
+    } else if (id === "fotograf") { // eski siyah-beyaz çerçeveli fotoğraflar
+      const fr = (fx, fy, w, h, k) => {
+        R(c, fx - 1, fy - 1, w + 2, h + 2, INK); R(c, fx, fy, w, h, "#3a2618"); R(c, fx + 2, fy + 2, w - 4, h - 4, "#d9cfb8");
+        R(c, fx + 3, fy + 3, w - 6, h - 6, "#b8ab90");
+        disc(c, fx + Math.floor(w / 2), fy + Math.floor(h / 2) - 2, 3, "#6e6250"); R(c, fx + Math.floor(w / 2) - 4, fy + Math.floor(h / 2) + 2, 8, h - Math.floor(h / 2) - 5, "#6e6250");
+        if (k) R(c, fx + Math.floor(w / 2) - 3, fy + Math.floor(h / 2) - 5, 6, 2, "#4a4036");
+      };
+      R(c, cx, 9, 1, 6, "#2b2018");
+      fr(x + 2, 15, 18, 22, 1); fr(x + 24, 15, 18, 22, 0); fr(x + 12, 40, 20, 18, 1);
     } else if (id === "nazar") {
       R(c, cx, 10, 1, 14, "#a8322a");
       disc(c, cx, 36, 12, INK); disc(c, cx, 36, 11, "#1f3f9a"); disc(c, cx, 36, 8, "#fbf7ee"); disc(c, cx, 36, 6, "#5fa8e0"); disc(c, cx, 36, 3, "#141414");
@@ -417,11 +443,47 @@ var MK = window.MK || (window.MK = {});
     }
   };
 
+  // ---------------- Saksılar (1 parsel, 32x48 sprite) ----------------
+  MK.PLANTS = {
+    sardunya: { name: "Teneke sardunya", price: 0, keyif: 1 },
+    feslegen: { name: "Fesleğen", price: 40, keyif: 1 },
+    begonya: { name: "Begonya", price: 60, keyif: 1.2 },
+    kaucuk: { name: "Kauçuk", price: 90, keyif: 1.5 },
+  };
+  function leafBlob(r, cx, cy, rad, col, hi) { for (let dy = -rad; dy <= rad; dy++) { const w = Math.round(Math.sqrt(rad * rad - dy * dy)); r(cx - w, cy + dy, 2 * w + 1, 1, col); } if (hi) r(cx - 1, cy - rad + 1, 2, 1, hi); }
+  MK.plantSprite = function (kind) {
+    return paint("saksi:" + kind, 32, 48, (c, r) => {
+      if (kind === "sardunya") { // zeytinyağı tenekesinde sardunya
+        r(8, 34, 16, 12, "#9aa4aa"); r(8, 34, 16, 2, "#c8d0d4"); r(9, 38, 14, 5, "#c23b2c"); r(10, 39, 12, 3, "#e8c43a"); r(22, 35, 1, 10, "#6f787e");
+        for (const [x, y, rd] of [[11, 30, 4], [20, 29, 4], [16, 25, 5], [9, 24, 3], [23, 23, 3]]) leafBlob(r, x, y, rd, "#3d7a3a", "#5e9e4f");
+        for (const [x, y] of [[13, 19], [20, 17], [8, 20], [24, 20], [17, 14]]) { leafBlob(r, x, y, 3, "#d8302a"); r(x - 1, y - 1, 2, 1, "#f06a5a"); }
+      } else if (kind === "feslegen") { // toprak saksıda fesleğen
+        r(10, 36, 12, 10, "#b8622f"); r(9, 34, 14, 3, "#c97a42"); r(9, 34, 14, 1, "#e0965a"); r(19, 37, 2, 9, "#96501f");
+        for (const [x, y, rd] of [[12, 30, 4], [20, 30, 4], [16, 26, 5], [11, 23, 3], [21, 22, 3], [16, 19, 3]]) leafBlob(r, x, y, rd, "#5fa84a", "#8fd06a");
+      } else if (kind === "begonya") { // mavi çini saksıda begonya
+        r(9, 35, 14, 11, "#2f5fa8"); r(8, 33, 16, 3, "#3f74c0"); r(10, 39, 12, 2, "#eef2f8"); r(13, 39, 2, 2, "#c23b2c"); r(18, 39, 2, 2, "#c23b2c");
+        for (const [x, y, rd] of [[11, 29, 4], [21, 29, 4], [16, 26, 4]]) leafBlob(r, x, y, rd, "#2e6a3a", "#4f8e4f");
+        for (const [x, y] of [[10, 23], [16, 20], [22, 23], [13, 26], [20, 26]]) { leafBlob(r, x, y, 2, "#e86a9a"); r(x, y, 1, 1, "#fff0b0"); }
+      } else { // kauçuk: uzun, iri koyu yapraklı
+        r(9, 36, 14, 10, "#a8522a"); r(8, 34, 16, 3, "#c06a3a"); r(8, 34, 16, 1, "#d88a52");
+        r(15, 6, 2, 29, "#5a3a1e");
+        for (const [x, y, s] of [[10, 28, -1], [22, 24, 1], [9, 18, -1], [22, 13, 1], [12, 8, -1], [19, 4, 1]]) {
+          for (let k = 0; k < 7; k++) { const w = 4 - Math.abs(k - 3); r(x - w + s, y + k - 3, 2 * w + 2, 1, "#1f4a2a"); }
+          r(x + s, y - 2, 1, 4, "#3f7a4a");
+        }
+      }
+    });
+  };
+  MK.drawPlant = function (c, kind, x, y) {
+    c.fillStyle = "rgba(20,10,5,.28)"; c.fillRect(x + 6, y + 26, 20, 4);
+    c.drawImage(MK.plantSprite(kind), x, y - 18);
+  };
+
   // ---------------- Halılar (128x96) ----------------
   MK.CARPETS = {
-    kirmizi: { name: "Kırmızı kilim", price: 0, A: "#5e1a1a", B: "#e0b45a", C: "#a8322a", M: "#2b3d6b", N: "#f0e2c0" },
-    mavi: { name: "Mavi kilim", price: 80, A: "#1c2a52", B: "#d9c58a", C: "#2f4c8a", M: "#a8322a", N: "#f0e2c0" },
-    yesil: { name: "Yeşil kilim", price: 80, A: "#1b4029", B: "#e0c98a", C: "#3d7a52", M: "#a8322a", N: "#f0e2c0" },
+    kirmizi: { name: "Kırmızı kilim", price: 0, keyif: 1, A: "#5e1a1a", B: "#e0b45a", C: "#a8322a", M: "#2b3d6b", N: "#f0e2c0" },
+    mavi: { name: "Mavi kilim", price: 80, keyif: 1.2, A: "#1c2a52", B: "#d9c58a", C: "#2f4c8a", M: "#a8322a", N: "#f0e2c0" },
+    yesil: { name: "Yeşil kilim", price: 80, keyif: 1.2, A: "#1b4029", B: "#e0c98a", C: "#3d7a52", M: "#a8322a", N: "#f0e2c0" },
     yok: { name: "Halısız", price: 0 },
   };
   function stepDiamond(c, cx, cy, rad, col, stepH = 2) {

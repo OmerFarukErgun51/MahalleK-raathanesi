@@ -16,6 +16,12 @@ var MK = window.MK || (window.MK = {});
     // İtibar: ünvan eşikleri; kızan müşteri, 3 yıldızlı gün, gün sonu kirli parsel; ünvan başına müşteri sıklığı ve bahşiş artışı
     itibar: { levels: [[0, "Köşe kahvesi"], [50, "Mahalle kahvesi"], [150, "Semt kıraathanesi"], [350, "Meşhur kıraathane"], [700, "Efsane kıraathane"]],
       angry: -4, day3: 5, dirty: -1, spawn: 0.08, tip: 0.1 },
+    // Keyif (dekorun müşteriye etkisi): halı masanın altında, saksı masaya en çok 2 parsel uzakta, duvar süsleri bütün salona.
+    // Puan 0..1: sabır daha yavaş biter, bahşiş artar, yüksekse serviste +1 itibar.
+    keyif: { duvar: { hat: 0.6, pencere: 0.8, manzara: 0.7, saat: 0.4, tabak: 0.6, ayna: 0.5, nazar: 0.3, cinipano: 1, oyma: 0.9, fotograf: 0.8 },
+      saksiMesafe: 2, saksiTavan: 2, duvarBolen: 2.5, duvarTavan: 2, tam: 4.5, sabir: 0.35, bahsis: 0.5, itibarEsik: 0.6 },
+    // Giriş: salonun genel keyfi müşteri sıklığını ve grup büyüklüğünü artırır; kasvetli ya da kirli salondan kapıda dönen olur
+    giris: { sik: 0.25, kalabalik: 0.35, esik: 0.15, iyi: 0.55, kirliSayi: 5, donus: 0.25 },
     dirt: { sit: 0.012, table: 0.005, walk: 0.003, spill: [0.35, 0.4], show: 0.15, patience: 0.8 },
     freeMode: true, // DENEME: tüm dekor, masa ve genişletme bedava. Ekonomiyi açmak için false yap.
   };
@@ -83,7 +89,7 @@ var MK = window.MK || (window.MK = {});
     const s = {
       v: 4, money: CFG.startMoney, day: 1, lastStars: 0, itibar: 0, floor: "parke", wall: "cini", parcels: {}, dirt: {},
       owned: { parke: 1, cini: 1, kirmizi: 1, yok: 1, ahsap: 1, "c-ahsap": 1, "w-hat": 1 },
-      wallDeco: defaultDeco(), tables: [], chairs: [], carpets: [],
+      wallDeco: defaultDeco(), tables: [], chairs: [], carpets: [], plants: [],
     };
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < 12; c++) s.parcels[pkey(c, r)] = "parke"; // başlangıç: 12x12 parsel
     syncRoom(s);
@@ -105,11 +111,13 @@ var MK = window.MK || (window.MK = {});
     if (!s || s.v !== 4 || !Object.keys(s.parcels || {}).length) s = freshSave();
     if (!s.wallDeco) s.wallDeco = defaultDeco();
     if (!s.dirt) s.dirt = {};
+    if (!s.plants) s.plants = [];
     if (typeof s.itibar !== "number") s.itibar = 0;
     syncRoom(s); G.save = s;
     // Sahip olunmayan alana taşan eşyaları at
     const inside = (type, o) => MK.footprint(type, o).every(([c, r]) => MK.owns(c, r) && r <= ROWS - 2);
     s.tables = s.tables.filter(o => inside("table", o)); s.chairs = s.chairs.filter(o => inside("chair", o)); s.carpets = s.carpets.filter(o => inside("carpet", o));
+    s.plants = s.plants.filter(o => inside("plant", o));
     bindStations(s);
     if (!s.stations.every(st => [...stationTiles(st), ...serviceTiles(st)].every(([c, r]) => MK.owns(c, r)))) s.stations = null;
     bindStations(s); resetDay(); G.version++;
@@ -118,7 +126,7 @@ var MK = window.MK || (window.MK = {});
   MK.resetSave = function () { G.save = freshSave(); bindStations(G.save); MK.store(); resetDay(); G.version++; };
 
   function resetDay() {
-    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0, itibarDay: 0 });
+    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0, itibarDay: 0, turned: 0 });
     G.worker = { x: FX + 5 * T + 16, y: FY + 3 * T + 22, dir: "down", walk: 0, hand: null, path: null, then: null };
     rebuildGrid();
   }
@@ -138,7 +146,7 @@ var MK = window.MK || (window.MK = {});
   MK.footprint = function (type, o) {
     if (type === "table") return tableTiles(o);
     if (type === "station") return stationTiles({ col: o.x, row: o.y });
-    if (type === "chair") return [[o.x, o.y]];
+    if (type === "chair" || type === "plant") return [[o.x, o.y]];
     const [w, h] = carpetSize(o), out = [];
     for (let c = 0; c < w; c++) for (let r = 0; r < h; r++) out.push([o.x + c, o.y + r]);
     return out;
@@ -160,6 +168,7 @@ var MK = window.MK || (window.MK = {});
     for (const st of MK.STATIONS) for (const [c, r] of stationTiles(st)) g[r][c] = 2;
     for (const t of s.tables) for (const [c, r] of tableTiles(t)) if (g[r]) g[r][c] = 3;
     for (const ch of s.chairs) if (g[ch.y]) g[ch.y][ch.x] = 4;
+    for (const p of s.plants) if (g[p.y]) g[p.y][p.x] = 5;
     G.grid = g; G.version++;
   }
   MK.rebuildGrid = rebuildGrid;
@@ -174,7 +183,8 @@ var MK = window.MK || (window.MK = {});
     for (const [c, r] of [...tiles, ...extra]) if (!MK.owns(c, r) || r > ROWS - 2) return false;
     const hit = (list, mine = tiles) => mine.some(([c, r]) => list.some(([x, y]) => x === c && y === r));
     if (type === "carpet") return !s.carpets.some(k => k !== ignore && hit(MK.footprint("carpet", k)));
-    const furn = [...s.tables.filter(t => t !== ignore).flatMap(tableTiles), ...s.chairs.filter(ch => ch !== ignore).map(ch => [ch.x, ch.y])];
+    const furn = [...s.tables.filter(t => t !== ignore).flatMap(tableTiles), ...s.chairs.filter(ch => ch !== ignore).map(ch => [ch.x, ch.y]),
+      ...s.plants.filter(p => p !== ignore).map(p => [p.x, p.y])];
     const sts = MK.STATIONS.filter(st => st !== ignore);
     if (type === "station") return !hit(furn, [...tiles, ...extra]) && !hit(sts.flatMap(stationTiles)) && !hit(sts.flatMap(serviceTiles));
     return !hit(furn) && !hit(sts.flatMap(st => [...stationTiles(st), ...serviceTiles(st)]));
@@ -216,7 +226,8 @@ var MK = window.MK || (window.MK = {});
     const free = s.tables.map((t, i) => i).filter(i => !busy.has(i) && seatsOf(i).length);
     if (!free.length) return;
     const ti = free[Math.floor(Math.random() * free.length)];
-    const size = Math.random() < 0.45 ? 1 : Math.random() < 0.7 ? 2 : 3;
+    let size = Math.random() < 0.45 ? 1 : Math.random() < 0.7 ? 2 : 3;
+    if (Math.random() < CFG.giris.kalabalik * MK.salonKeyif()) size++; // güzel mekâna kalabalık gelinir
     const seats = seatsOf(ti).sort(() => Math.random() - 0.5).slice(0, size);
     const d = G.door();
     seats.forEach((seat, k) => {
@@ -253,6 +264,40 @@ var MK = window.MK || (window.MK = {});
   }
   MK.addItibar = addItibar;
 
+  // --- Keyif: dekorun masaya etkisi ---
+  MK.tableKeyif = function (ti) {
+    const s = G.save, t = s.tables[ti], K = CFG.keyif;
+    if (!t) return { puan: 0, hali: 0, saksi: 0, duvar: 0 };
+    const tt = tableTiles(t), b = MK.tableBox(ti);
+    let hali = 0;
+    for (const k of s.carpets) { const f = MK.footprint("carpet", k); if (tt.some(([x, y]) => f.some(([a, c]) => a === x && c === y))) hali = Math.max(hali, (MK.CARPETS[k.kind] || {}).keyif || 0); }
+    let saksi = 0;
+    for (const p of s.plants) {
+      const dx = Math.max(b.x0 - p.x, 0, p.x - b.x1), dy = Math.max(b.y0 - p.y, 0, p.y - b.y1);
+      if (Math.max(dx, dy) <= K.saksiMesafe) saksi += (MK.PLANTS[p.kind] || {}).keyif || 0;
+    }
+    saksi = Math.min(K.saksiTavan, saksi);
+    let d = 0; (s.wallDeco || []).forEach((id, i) => { if (id && i < s.roomW / 2) d += K.duvar[id] || 0; });
+    const duvar = Math.min(K.duvarTavan, d / K.duvarBolen);
+    const puan = Math.max(0, Math.min(1, (hali + saksi + duvar) / K.tam - tableDirt(ti)));
+    return { puan, hali, saksi, duvar };
+  };
+
+  // Salonun genel keyfi: masaların ortalaması (masa yoksa 0)
+  MK.salonKeyif = function () {
+    const n = G.save.tables.length; if (!n) return 0;
+    let t = 0; for (let i = 0; i < n; i++) t += MK.tableKeyif(i).puan; return t / n;
+  };
+  // Müşteri kapıdan girerken mekâna bakar: iyi / normal / kasvetli / kirli; kötüyse dönüp gidebilir
+  function girisTepki(c) {
+    const Gc = CFG.giris, k = MK.salonKeyif(), kirli = MK.dirtyCount() >= Gc.kirliSayi;
+    c.mood = kirli ? "kirli" : k >= Gc.iyi ? "iyi" : k < Gc.esik ? "kotu" : "normal";
+    if ((c.mood === "kotu" || c.mood === "kirli") && Math.random() < Gc.donus) {
+      c.mood = "don"; c.state = "out"; c.leaving = true; c.path = [[G.door().col, ROWS]]; G.turned++;
+    }
+  }
+  MK.girisTepki = girisTepki;
+
   // --- Kir ---
   MK.dirtAt = (c, r) => G.save.dirt[pkey(c, r)] || 0;
   function soil(c, r, a) { if (!MK.owns(c, r)) return; const k = pkey(c, r); G.save.dirt[k] = Math.min(1, (G.save.dirt[k] || 0) + a); }
@@ -287,18 +332,19 @@ var MK = window.MK || (window.MK = {});
     for (const c of G.customers) {
       if (c.delay > 0) { c.delay -= dt; continue; }
       dirtTick(c, dt);
+      if (c.state === "in" && !c.mood) girisTepki(c);
       if (c.state === "in") {
         if (!c.path) { const d = G.door(), [sc, sr] = seatTile(c); c.path = [[d.col, ROWS - 1], ...(MK.path(d.col, ROWS - 1, sc, sr, true) || [])]; }
         if (moveAlong(c, CFG.walkSpeed, dt)) { c.state = "sit"; c.t = 1.2; c.dir = DIRNAME[G.save.chairs[c.seat].dir]; }
       } else if (c.state === "sit") {
         c.t -= dt; if (c.t <= 0) { c.state = "wait"; c.patience = 1; }
       } else if (c.state === "wait") {
-        c.patience -= dt / CFG.patience * (1 + CFG.dirt.patience * tableDirt(c.table));
+        c.patience -= dt / CFG.patience * (1 + CFG.dirt.patience * tableDirt(c.table)) * (1 - CFG.keyif.sabir * MK.tableKeyif(c.table).puan);
         if (c.patience <= 0) { c.state = "out"; c.angry = true; G.angry++; addItibar(CFG.itibar.angry); MK.float(c.x, c.y - 40, "😠", "#ffb3a6"); }
       } else if (c.state === "eat") {
         c.t -= dt;
         if (c.t <= 0) {
-          const k = c.order.kind, tip = Math.round(c.stars * CFG.tipPerStar[k] * (1 + CFG.itibar.tip * MK.itibar().i)), pay = CFG.price[k] + tip;
+          const k = c.order.kind, tip = Math.round(c.stars * CFG.tipPerStar[k] * (1 + CFG.itibar.tip * MK.itibar().i) * (1 + CFG.keyif.bahsis * MK.tableKeyif(c.table).puan)), pay = CFG.price[k] + tip;
           G.save.money += pay; G.earned += pay; G.tips += tip;
           MK.float(c.x, c.y - 40, "+₺" + pay, "#ffe08a");
           spill(c); c.state = "out";
@@ -436,7 +482,7 @@ var MK = window.MK || (window.MK = {});
     if (!match) { MK.toast("Bu masada " + MK.itemName(w.hand) + " bekleyen yok · Q ile bırakabilirsin"); return; }
     if (match.id !== w.hand.cid) release(w.hand);
     match.state = "eat"; match.t = CFG.eatTime; match.stars = w.hand.stars; match.item = w.hand; match.claimed = true;
-    G.served++; w.hand = null; addItibar(match.stars);
+    G.served++; w.hand = null; addItibar(match.stars + (MK.tableKeyif(match.table).puan >= CFG.keyif.itibarEsik ? 1 : 0));
     MK.float(match.x, match.y - 40, "★".repeat(match.stars) || "·", "#ffe08a");
   };
   // Asıl siparişin sahibini serbest bırak (yeniden hazırlanabilsin)
@@ -464,7 +510,7 @@ var MK = window.MK || (window.MK = {});
   MK.update = function (dt) {
     if (G.phase === "open") {
       G.time -= dt; G.nextSpawn -= dt;
-      if (G.nextSpawn <= 0) { spawnGroup(); G.nextSpawn = rand(...CFG.spawnEvery) * (3 / Math.max(3, G.save.tables.length)) ** 0.5 * (1 - CFG.itibar.spawn * MK.itibar().i); }
+      if (G.nextSpawn <= 0) { spawnGroup(); G.nextSpawn = rand(...CFG.spawnEvery) * (3 / Math.max(3, G.save.tables.length)) ** 0.5 * (1 - CFG.itibar.spawn * MK.itibar().i) * (1 - CFG.giris.sik * MK.salonKeyif()); }
       if (G.time <= 0) { G.time = 0; G.phase = "closing"; }
     }
     if (G.phase === "closing" && !G.customers.length) endDay();
@@ -478,7 +524,7 @@ var MK = window.MK || (window.MK = {});
     addItibar(CFG.itibar.dirty * MK.dirtyCount());
     const it = MK.itibar();
     G.summary = { day: G.save.day, served: G.served, angry: G.angry, earned: G.earned, tips: G.tips, stars, wasted: G.wasted, dirty: MK.dirtyCount(), cleaned: G.cleaned || 0,
-      itibar: G.itibarDay, unvan: it.name, yeniUnvan: it.i > lvl0 };
+      itibar: G.itibarDay, unvan: it.name, yeniUnvan: it.i > lvl0, turned: G.turned, keyif: Math.round(MK.salonKeyif() * 100) };
     G.save.lastStars = stars; G.save.day++; G.worker.hand = null; G.drops = {};
     MK.store(); G.phase = "summary"; MK.showSummary(G.summary);
   }
@@ -633,6 +679,7 @@ var MK = window.MK || (window.MK = {});
         else { MK.drawChair(c, ch.kind, x, y, ch.dir); sit(); }
       } });
     });
+    for (const p of s.plants) list.push({ y: FY + p.y * T + 30, f: () => MK.drawPlant(c, p.kind, FX + p.x * T, FY + p.y * T) });
     for (const cu of G.customers) {
       if (cu.delay > 0 || ["sit", "wait", "eat"].includes(cu.state)) continue;
       list.push({ y: cu.y, f: () => {
