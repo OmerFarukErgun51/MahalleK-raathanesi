@@ -47,6 +47,7 @@ var MK = window.MK || (window.MK = {});
       `<div class="r-stars">${[0, 1, 2].map(i => `<i class="${i < s.stars ? "on" : ""}">★</i>`).join("")}</div>` +
       `<p>Servis: <b>${s.served}</b> · Kızıp giden: <b>${s.angry}</b></p><p>Kazanç: <b>₺${s.earned}</b> (bahşiş ₺${s.tips})</p>` +
       `<p>Temizlenen parsel: <b>${s.cleaned}</b> · Kirli kalan: <b>${s.dirty}</b></p>` +
+      `<p>İtibar: <b>${s.itibar >= 0 ? "+" : ""}${s.itibar}</b> · ${s.unvan}</p>` + (s.yeniUnvan ? `<p class="r-up">Yeni ünvan: ${s.unvan}</p>` : "") +
       `<p class="dim">Dekor ve genişletme için parayı harca, sonra yeni güne başla.</p>` +
       `<button class="btn go">Devam</button></div>`;
     el.classList.remove("hidden");
@@ -91,6 +92,9 @@ var MK = window.MK || (window.MK = {});
       d.append(tx); list.append(d);
     });
     $("h-money").textContent = "₺" + G.save.money;
+    const it = MK.itibar();
+    $("h-unvan").textContent = it.name; $("h-ibar").style.width = Math.round(it.frac * 100) + "%";
+    $("h-itibar").title = it.next ? `${it.puan} / ${it.next}` : String(it.puan);
     const tg = MK.nearestTarget();
     const lab = MK.actionLabel(tg);
     $("b-act").textContent = lab || "—";
@@ -295,6 +299,8 @@ var MK = window.MK || (window.MK = {});
     ok("kızan yok " + sm.angry, sm.angry === 0);
     ok("3 yıldız gün " + sm.stars, sm.stars === 3);
     ok("para " + G.save.money, G.save.money > MK.CFG.startMoney);
+    ok("itibar " + G.save.itibar + " (" + MK.itibar().name + ")", G.save.itibar > 0 && sm.itibar === G.save.itibar);
+    { const p0 = G.save.itibar; MK.addItibar(-1000); ok("itibar sıfırın altına inmez", G.save.itibar === 0); G.save.itibar = p0; }
     $("summary").classList.add("hidden"); MK.nextDay();
     ok("gün 2", G.save.day === 2 && G.phase === "prep");
     // Dükkân kapalıyken istasyon denemesi

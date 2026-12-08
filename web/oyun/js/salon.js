@@ -13,6 +13,9 @@ var MK = window.MK || (window.MK = {});
     parcelCost: [20, 1], // parsel (1x1 kare) fiyatı: 20 + başlangıçtaki 144 parselden sonraki her parsel için +1
     tableCost: 220, startMoney: 120,
     // Kir: saniyede artış (oturan sandalyesi, masası, yürüyen), yemekte dökülme [olasılık, miktar], görünme eşiği, sabır cezası
+    // İtibar: ünvan eşikleri; kızan müşteri, 3 yıldızlı gün, gün sonu kirli parsel; ünvan başına müşteri sıklığı ve bahşiş artışı
+    itibar: { levels: [[0, "Köşe kahvesi"], [50, "Mahalle kahvesi"], [150, "Semt kıraathanesi"], [350, "Meşhur kıraathane"], [700, "Efsane kıraathane"]],
+      angry: -4, day3: 5, dirty: -1, spawn: 0.08, tip: 0.1 },
     dirt: { sit: 0.012, table: 0.005, walk: 0.003, spill: [0.35, 0.4], show: 0.15, patience: 0.8 },
     freeMode: true, // DENEME: tüm dekor, masa ve genişletme bedava. Ekonomiyi açmak için false yap.
   };
@@ -78,7 +81,7 @@ var MK = window.MK || (window.MK = {});
 
   function freshSave() {
     const s = {
-      v: 4, money: CFG.startMoney, day: 1, lastStars: 0, floor: "parke", wall: "cini", parcels: {}, dirt: {},
+      v: 4, money: CFG.startMoney, day: 1, lastStars: 0, itibar: 0, floor: "parke", wall: "cini", parcels: {}, dirt: {},
       owned: { parke: 1, cini: 1, kirmizi: 1, yok: 1, ahsap: 1, "c-ahsap": 1, "w-hat": 1 },
       wallDeco: defaultDeco(), tables: [], chairs: [], carpets: [],
     };
@@ -102,6 +105,7 @@ var MK = window.MK || (window.MK = {});
     if (!s || s.v !== 4 || !Object.keys(s.parcels || {}).length) s = freshSave();
     if (!s.wallDeco) s.wallDeco = defaultDeco();
     if (!s.dirt) s.dirt = {};
+    if (typeof s.itibar !== "number") s.itibar = 0;
     syncRoom(s); G.save = s;
     // Sahip olunmayan alana taşan eşyaları at
     const inside = (type, o) => MK.footprint(type, o).every(([c, r]) => MK.owns(c, r) && r <= ROWS - 2);
@@ -114,7 +118,7 @@ var MK = window.MK || (window.MK = {});
   MK.resetSave = function () { G.save = freshSave(); bindStations(G.save); MK.store(); resetDay(); G.version++; };
 
   function resetDay() {
-    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0 });
+    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0, itibarDay: 0 });
     G.worker = { x: FX + 5 * T + 16, y: FY + 3 * T + 22, dir: "down", walk: 0, hand: null, path: null, then: null };
     rebuildGrid();
   }
@@ -233,6 +237,22 @@ var MK = window.MK || (window.MK = {});
     ent.x += dx / d * stepLen; ent.y += dy / d * stepLen; return false;
   }
 
+  // --- İtibar ---
+  MK.itibar = function (p = G.save.itibar) {
+    const L = CFG.itibar.levels; let i = 0;
+    while (i + 1 < L.length && p >= L[i + 1][0]) i++;
+    const min = L[i][0], next = L[i + 1] ? L[i + 1][0] : null;
+    return { puan: p, i, name: L[i][1], min, next, frac: next ? (p - min) / (next - min) : 1 };
+  };
+  function addItibar(n) {
+    if (!n) return;
+    const before = MK.itibar().i;
+    G.save.itibar = Math.max(0, G.save.itibar + n); G.itibarDay += n;
+    const now = MK.itibar();
+    if (now.i > before) MK.toast("Yeni ünvan: " + now.name);
+  }
+  MK.addItibar = addItibar;
+
   // --- Kir ---
   MK.dirtAt = (c, r) => G.save.dirt[pkey(c, r)] || 0;
   function soil(c, r, a) { if (!MK.owns(c, r)) return; const k = pkey(c, r); G.save.dirt[k] = Math.min(1, (G.save.dirt[k] || 0) + a); }
@@ -274,12 +294,12 @@ var MK = window.MK || (window.MK = {});
         c.t -= dt; if (c.t <= 0) { c.state = "wait"; c.patience = 1; }
       } else if (c.state === "wait") {
         c.patience -= dt / CFG.patience * (1 + CFG.dirt.patience * tableDirt(c.table));
-        if (c.patience <= 0) { c.state = "out"; c.angry = true; G.angry++; MK.float(c.x, c.y - 40, "😠", "#ffb3a6"); }
+        if (c.patience <= 0) { c.state = "out"; c.angry = true; G.angry++; addItibar(CFG.itibar.angry); MK.float(c.x, c.y - 40, "😠", "#ffb3a6"); }
       } else if (c.state === "eat") {
         c.t -= dt;
         if (c.t <= 0) {
-          const k = c.order.kind, pay = CFG.price[k] + c.stars * CFG.tipPerStar[k];
-          G.save.money += pay; G.earned += pay; G.tips += c.stars * CFG.tipPerStar[k];
+          const k = c.order.kind, tip = Math.round(c.stars * CFG.tipPerStar[k] * (1 + CFG.itibar.tip * MK.itibar().i)), pay = CFG.price[k] + tip;
+          G.save.money += pay; G.earned += pay; G.tips += tip;
           MK.float(c.x, c.y - 40, "+₺" + pay, "#ffe08a");
           spill(c); c.state = "out";
         }
@@ -416,7 +436,7 @@ var MK = window.MK || (window.MK = {});
     if (!match) { MK.toast("Bu masada " + MK.itemName(w.hand) + " bekleyen yok · Q ile bırakabilirsin"); return; }
     if (match.id !== w.hand.cid) release(w.hand);
     match.state = "eat"; match.t = CFG.eatTime; match.stars = w.hand.stars; match.item = w.hand; match.claimed = true;
-    G.served++; w.hand = null;
+    G.served++; w.hand = null; addItibar(match.stars);
     MK.float(match.x, match.y - 40, "★".repeat(match.stars) || "·", "#ffe08a");
   };
   // Asıl siparişin sahibini serbest bırak (yeniden hazırlanabilsin)
@@ -444,7 +464,7 @@ var MK = window.MK || (window.MK = {});
   MK.update = function (dt) {
     if (G.phase === "open") {
       G.time -= dt; G.nextSpawn -= dt;
-      if (G.nextSpawn <= 0) { spawnGroup(); G.nextSpawn = rand(...CFG.spawnEvery) * (3 / Math.max(3, G.save.tables.length)) ** 0.5; }
+      if (G.nextSpawn <= 0) { spawnGroup(); G.nextSpawn = rand(...CFG.spawnEvery) * (3 / Math.max(3, G.save.tables.length)) ** 0.5 * (1 - CFG.itibar.spawn * MK.itibar().i); }
       if (G.time <= 0) { G.time = 0; G.phase = "closing"; }
     }
     if (G.phase === "closing" && !G.customers.length) endDay();
@@ -453,7 +473,12 @@ var MK = window.MK || (window.MK = {});
   function endDay() {
     const total = G.served + G.angry, ratio = total ? G.served / total : 0;
     const stars = !total ? 0 : ratio >= 0.95 ? 3 : ratio >= 0.8 ? 2 : ratio >= 0.6 ? 1 : 0;
-    G.summary = { day: G.save.day, served: G.served, angry: G.angry, earned: G.earned, tips: G.tips, stars, wasted: G.wasted, dirty: MK.dirtyCount(), cleaned: G.cleaned || 0 };
+    const lvl0 = MK.itibar(G.save.itibar - G.itibarDay).i;
+    if (stars === 3) addItibar(CFG.itibar.day3);
+    addItibar(CFG.itibar.dirty * MK.dirtyCount());
+    const it = MK.itibar();
+    G.summary = { day: G.save.day, served: G.served, angry: G.angry, earned: G.earned, tips: G.tips, stars, wasted: G.wasted, dirty: MK.dirtyCount(), cleaned: G.cleaned || 0,
+      itibar: G.itibarDay, unvan: it.name, yeniUnvan: it.i > lvl0 };
     G.save.lastStars = stars; G.save.day++; G.worker.hand = null; G.drops = {};
     MK.store(); G.phase = "summary"; MK.showSummary(G.summary);
   }

@@ -31,6 +31,11 @@
   #h-money { font-weight: 900; font-size: calc(var(--u) * 8); }
   .stars i, .r-stars i { font-style: normal; color: #59607a; } .stars i.on, .r-stars i.on { color: var(--gold); }
   .stars { font-size: calc(var(--u) * 6); }
+  #h-itibar { display: flex; flex-direction: column; gap: calc(var(--u) * 1); }
+  #h-unvan { font-weight: 800; font-size: calc(var(--u) * 4.2); color: #e9dcc0; }
+  #h-itibar em { display: block; width: calc(var(--u) * 30); height: calc(var(--u) * 1.6); background: #3a4058; border-radius: 9px; overflow: hidden; }
+  #h-itibar i { display: block; height: 100%; background: var(--gold); }
+  .r-card p.r-up { color: #2f8a4a; font-weight: 900; }
   #tickets { display: flex; gap: calc(var(--u) * 1.5); overflow: hidden; }
   .tk { display: flex; align-items: center; gap: calc(var(--u) * 2); background: rgba(23, 28, 40, .92); border: calc(var(--u) * 1) solid #0b0e14; border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 1) calc(var(--u) * 2.5); white-space: nowrap; flex: none;
     color: #fff; font-size: calc(var(--u) * 5); font-weight: 700; }
@@ -148,6 +153,7 @@
       <div id="h-day">GÜN 1</div>
       <div id="h-money">₺0</div>
       <div id="h-stars" class="stars"></div>
+      <div id="h-itibar"><span id="h-unvan"></span><em><i id="h-ibar"></i></em></div>
     </div>
     <div id="tickets"></div>
   </div>
