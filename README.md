@@ -1,8 +1,23 @@
 # Mahalle Kıraathanesi
 
-Piksel sanatlı kıraathane işletme oyunu. PlateUp tarzı istasyon mini oyunları (çay doldurma, tost hazırlama) ile Cafeland tarzı dekor ve genişletme bir arada. Asıl oyun **Godot**'ta yapılacak. Şu an tasarım ve oyun mantığı web prototipinde kuruluyor.
+Piksel sanatlı 2D kıraathane işletme oyunu. Çay doldurma ve tost hazırlama gibi istasyon mini oyunlarını dekorasyon ve dükkân genişletmeyle birleştirir. Oyun **Unity**'de geliştiriliyor.
 
-## Web prototipi (aktif)
+## Unity 2D · Parsel zemini
+
+1. Bu proje klasörünü Unity Hub'a ekle ve Unity **6000.6.9f1** ile aç.
+2. Project panelinde **Assets → Scenes → ParselDunyasi** sahnesini aç. **Play** modunda fare tekerleğini çevirerek imlecin gösterdiği noktaya yakınlaş veya uzaklaş. Tekerleğe basılı tutup sürükleyerek haritada gezin. Çim parseline sol tıklayarak seç.
+3. **Parsel Izgarası**, XY düzleminde 1×1 birimlik hücrelere sahip. Mahalle 96×76 parsel. Kamera, kıraathane arsasını ve sokağı 38° eğimli V açısıyla gösterir. Yollar 4 parsel genişliğindedir.
+4. **Assets → Materials → ParselZemini** malzemesinden çim, asfalt ve kaldırım renklerini değiştirebilirsin. Parsel sınırlarını görmek için **Parsel Çizgisi Genişliği** değerini artır.
+
+Kıraathane 36×24 parsellik çim arsanın üst köşesindedir. Dükkânın 12×8 adet 1×1 zemin parseli çimle aynı seviyededir. Play modunda sol alttan **Kaplama Dükkânı**'nı aç. Zemin veya Duvar sekmesindeki önizleme kartlarından bir kaplama seçip uygulamak istediğin parçalara sol tıkla. Zeminde desenli karo, altıgen karo, mermer, dama, mozaik ve hasır parke bulunur. Duvar seçenekleri arasında taş örgü, kemerli panel, tuğla, çıtalı ahşap, çizgili duvar kâğıdı ve seramik bulunur. **Varsayılan** seçiliyken tıklanan parça ilk görünümüne döner. Kaplamalar Play oturumu boyunca görünür. **Assets → Materials** altında üst duvar, sol duvar ve parkenin renkleri ve dokuları ayrı malzemelerden ayarlanır.
+
+Arsanın kaldırımı üst ve sol duvarın dış kenarına kadar gelir. Ana karakterin önlük rengi ve gölge ışığı **Assets → Materials → AnaKarakter** malzemesinden ayarlanır.
+
+**Play** modunda **WASD** veya **ok tuşları** ana karakteri ekran yönlerine göre hareket ettirir. Dükkânın açık kenarlarından girip çıkabilirsin.
+
+**Mobilya** sekmesinden masa veya sandalye seçip dükkânın boş zemin parseline sol tıkla. Her mobilya bir 1×1 parsel kaplar. Katalog kartı veya yerleştirilmiş bir mobilya seçiliyken fare tekerleğiyle dört yön arasında dön. Taşımak için mobilyaya çift tıkla. Mobilya fareyi takip eder ve boş bir parsele tek tıklayınca oraya oturur. **Esc** taşımayı iptal eder. **Kaldır** ile mobilyayı kaldırabilirsin. Mobilyalar Play oturumu boyunca görünür.
+
+## Web prototipi
 
 - `web/oyun/index.html` dosyasını tarayıcıda aç. Kurulum gerekmez, düz JavaScript.
 - Dosyalar (`js/`):

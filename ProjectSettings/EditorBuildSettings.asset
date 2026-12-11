@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/ParselDunyasi.unity
+    guid: c7a7f5ec7a944d56bf1eced632d16b8c
+  - enabled: 1
     path: Assets/Scenes/Mahalle.unity
     guid: 2d039a6061931bd4fb9b347451853754
   m_configObjects: {}

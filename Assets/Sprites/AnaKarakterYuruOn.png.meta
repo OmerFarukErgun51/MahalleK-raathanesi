@@ -1,0 +1,144 @@
+fileFormatVersion: 2
+guid: ad9b447a36f3495a8dc24725401f8aa1
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 830346529031920510
+    second: AnaKarakterYuruOn_1
+  - first:
+      213: 830346529031920511
+    second: AnaKarakterYuruOn_2
+  - first:
+      213: 830346529031920512
+    second: AnaKarakterYuruOn_3
+  - first:
+      213: 830346529031920513
+    second: AnaKarakterYuruOn_4
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 1
+    sRGBTexture: 1
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  maxTextureSize: 2048
+  nPOTScale: 0
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  spritePixelsToUnits: 480
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  textureType: 8
+  textureShape: 1
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    textureFormat: -1
+    textureCompression: 0
+    overridden: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AnaKarakterYuruOn_1
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 657
+        width: 328
+        height: 572
+      alignment: 9
+      pivot: {x: 0.4939024, y: 0.0174825}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2400
+      internalID: 830346529031920510
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruOn_2
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 675
+        width: 326
+        height: 554
+      alignment: 9
+      pivot: {x: 0.4969325, y: 0.0180505}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2401
+      internalID: 830346529031920511
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruOn_3
+      rect:
+        serializedVersion: 2
+        x: 162
+        y: 29
+        width: 329
+        height: 572
+      alignment: 9
+      pivot: {x: 0.4908815, y: 0.0174825}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2402
+      internalID: 830346529031920512
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruOn_4
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 45
+        width: 327
+        height: 557
+      alignment: 9
+      pivot: {x: 0.4969419, y: 0.0179533}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2403
+      internalID: 830346529031920513
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    spriteID: 9a2f64416e624cb49522ee75577f0c0a
+    internalID: 0
+    nameFileIdTable:
+      AnaKarakterYuruOn_1: 830346529031920510
+      AnaKarakterYuruOn_2: 830346529031920511
+      AnaKarakterYuruOn_3: 830346529031920512
+      AnaKarakterYuruOn_4: 830346529031920513
+  userData:
+  assetBundleName:
+  assetBundleVariant:

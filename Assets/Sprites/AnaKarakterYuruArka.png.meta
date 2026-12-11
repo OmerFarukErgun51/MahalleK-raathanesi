@@ -1,0 +1,144 @@
+fileFormatVersion: 2
+guid: ba47b6a0a9db4c97ac0df0620353db5b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 830346529031920530
+    second: AnaKarakterYuruArka_1
+  - first:
+      213: 830346529031920531
+    second: AnaKarakterYuruArka_2
+  - first:
+      213: 830346529031920532
+    second: AnaKarakterYuruArka_3
+  - first:
+      213: 830346529031920533
+    second: AnaKarakterYuruArka_4
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 1
+    sRGBTexture: 1
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  maxTextureSize: 2048
+  nPOTScale: 0
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 0
+  spritePixelsToUnits: 480
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  textureType: 8
+  textureShape: 1
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    textureFormat: -1
+    textureCompression: 0
+    overridden: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AnaKarakterYuruArka_1
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 669
+        width: 315
+        height: 565
+      alignment: 9
+      pivot: {x: 0.4825397, y: 0.0176991}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2420
+      internalID: 830346529031920530
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruArka_2
+      rect:
+        serializedVersion: 2
+        x: 758
+        y: 686
+        width: 313
+        height: 548
+      alignment: 9
+      pivot: {x: 0.4840256, y: 0.0182482}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2421
+      internalID: 830346529031920531
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruArka_3
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 43
+        width: 315
+        height: 562
+      alignment: 9
+      pivot: {x: 0.4857143, y: 0.0177936}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2422
+      internalID: 830346529031920532
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AnaKarakterYuruArka_4
+      rect:
+        serializedVersion: 2
+        x: 757
+        y: 62
+        width: 315
+        height: 543
+      alignment: 9
+      pivot: {x: 0.4809524, y: 0.0184162}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e93abf072799413a9d83f93a1cdb2423
+      internalID: 830346529031920533
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    spriteID: 9a2f64416e624cb49522ee75577f0c2a
+    internalID: 0
+    nameFileIdTable:
+      AnaKarakterYuruArka_1: 830346529031920530
+      AnaKarakterYuruArka_2: 830346529031920531
+      AnaKarakterYuruArka_3: 830346529031920532
+      AnaKarakterYuruArka_4: 830346529031920533
+  userData:
+  assetBundleName:
+  assetBundleVariant:

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ParselZemini
+  m_Shader: {fileID: 4800000, guid: 6ff024c1d4544d6a9db9975d815fd12b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _GridWidth: 0
+    m_Colors:
+    - _GridColor: {r: 0.23, g: 0.34, b: 0.17, a: 1}
+    - _GroundColor: {r: 0.40, g: 0.57, b: 0.30, a: 1}
+    - _OuterRoadCenters: {r: 2, g: 94, b: 2, a: 74}
+    - _ParcelOrigin: {r: -48, g: -38, b: 0, a: 0}
+    - _PavingColor: {r: 0.78, g: 0.74, b: 0.67, a: 1}
+    - _RoadColor: {r: 0.30, g: 0.29, b: 0.28, a: 1}
+    - _RoadCentersX: {r: 14, g: 26, b: 70, a: 82}
+    - _RoadCentersY: {r: 12, g: 21, b: 53, a: 64}
+  m_BuildTextureStacks: []
