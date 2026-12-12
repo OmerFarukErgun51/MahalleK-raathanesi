@@ -18,9 +18,11 @@ namespace Mahalle
             surface = GetComponent<MeshRenderer>();
         }
 
-        public int SectionAt(Vector3 hit)
+        public int SectionAt(Vector3 hit) => SectionAt(surface.bounds, hit);
+
+        // Duvar bölümleri 0'dan başlar: X boyunca uzanan duvarda soldan, Y boyunca uzananda alttan.
+        internal static int SectionAt(Bounds bounds, Vector3 hit)
         {
-            Bounds bounds = surface.bounds;
             Vector3 size = bounds.size;
             bool alongX = size.x > size.y;
             int count = SectionCount(bounds);

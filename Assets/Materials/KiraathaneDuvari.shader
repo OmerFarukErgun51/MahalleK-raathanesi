@@ -11,6 +11,9 @@ Shader "Mahalle/Kiraathane Duvarı"
         [HideInInspector] _WallPaint ("Bölüm Renkleri", 2D) = "white" {}
         [HideInInspector] _HasWallPaint ("Bölüm Rengi Var", Float) = 0
         [HideInInspector] _CornerJoin ("Köşe Birleşimi", Float) = 0
+        [HideInInspector] _DoorSections ("Kapı Bölümleri", Float) = 0
+        [HideInInspector] _WindowSections ("Pencere Bölümleri", Float) = 0
+        _GlassColor ("Cam Rengi", Color) = (0.36, 0.52, 0.58, 1)
     }
 
     SubShader
@@ -33,6 +36,9 @@ Shader "Mahalle/Kiraathane Duvarı"
             sampler2D _WallPaint;
             float _HasWallPaint;
             float _CornerJoin;
+            float _DoorSections;
+            float _WindowSections;
+            fixed4 _GlassColor;
 
             struct Varyings
             {
@@ -43,6 +49,8 @@ Shader "Mahalle/Kiraathane Duvarı"
                 float wallCoord : TEXCOORD3;
                 float sectionCount : TEXCOORD4;
                 float across : TEXCOORD5;
+                // x: duvarın dünya birimindeki yüksekliği, y: duvarın uzun yüzü mü (kapı/pencere yalnız orada)
+                float2 opening : TEXCOORD6;
             };
 
             Varyings Vert(appdata_base vertex)
@@ -60,7 +68,17 @@ Shader "Mahalle/Kiraathane Duvarı"
                 float along = alongX ? vertex.vertex.x : vertex.vertex.y;
                 output.wallCoord = output.sectionCount + (along - 0.5) * wallLength;
                 output.across = (alongX ? vertex.vertex.y : vertex.vertex.x) + 0.5;
+                output.opening = float2(abs(unity_ObjectToWorld._m22),
+                                        alongX ? abs(vertex.normal.y) : abs(vertex.normal.x));
                 return output;
+            }
+
+            // Bölüm numarası maskede işaretliyse 1, değilse 0 döner.
+            float HasSection(float mask, float section)
+            {
+                if (section < 0.0)
+                    return 0.0;
+                return fmod(floor(mask / exp2(section) + 0.0001), 2.0);
             }
 
             float Hash(float2 cell)
@@ -258,6 +276,76 @@ Shader "Mahalle/Kiraathane Duvarı"
                 color = lerp(color, plinth * baseLight, baseboard);
                 color = lerp(color, railColor * (1.0 + railGlint * 0.45), rail);
                 color = lerp(color, crown * 0.91, topTrim);
+
+                // ---- Kapı ve pencereler (ShopWallOpenings scripti ayarlar) ----
+                float wallHeight = input.opening.x;
+                float y = input.height * wallHeight; // Tabandan yükseklik, dünya biriminde.
+                float openingAA = max(widthAA, heightAA * wallHeight);
+                float onLongFace = step(0.5, input.opening.y);
+                float3 frameWood = trim * 1.35;
+
+                if (onLongFace * HasSection(_DoorSections, section) > 0.5)
+                {
+                    // Yan yana kapı bölümleri birleşip tek geniş kapı olur.
+                    float left = HasSection(_DoorSections, section - 1.0) > 0.5 ? -1.0 : 0.12;
+                    float right = HasSection(_DoorSections, section + 1.0) > 0.5 ? 2.0 : 0.88;
+                    const float doorTop = 1.55;
+                    const float frameWidth = 0.075;
+
+                    // Kapı boşluğu: pikseli çizme, arkadaki kaldırım görünsün.
+                    if (relative > left && relative < right && y < doorTop)
+                        discard;
+
+                    // Boşluğun çevresinde ahşap kasa.
+                    float outside = max(max(left - relative, relative - right), y - doorTop);
+                    float doorFrame = 1.0 - smoothstep(frameWidth - openingAA, frameWidth + openingAA, outside);
+                    float bevel = lerp(1.18, 0.78, saturate(outside / frameWidth));
+                    color = lerp(color, frameWood * bevel, doorFrame);
+                }
+                else if (onLongFace * HasSection(_WindowSections, section) > 0.5)
+                {
+                    bool joinLeft = HasSection(_WindowSections, section - 1.0) > 0.5;
+                    bool joinRight = HasSection(_WindowSections, section + 1.0) > 0.5;
+                    float left = joinLeft ? -1.0 : 0.16;
+                    float right = joinRight ? 2.0 : 0.84;
+                    const float sillTop = 1.0;
+                    const float windowTop = 1.74;
+                    const float frameWidth = 0.05;
+
+                    float outside = max(max(left - relative, relative - right),
+                                        max(sillTop - y, y - windowTop));
+                    float inWindow = 1.0 - smoothstep(-openingAA, openingAA, outside);
+
+                    // Kasa: dış kenar, birleşen bölümler arasındaki dikme ve ortadaki yatay kayıt.
+                    float edge = smoothstep(-frameWidth - openingAA, -frameWidth + openingAA, outside);
+                    float halfBar = frameWidth * 0.5;
+                    float mullion = max(joinLeft ? 1.0 - smoothstep(halfBar - openingAA, halfBar + openingAA, relative) : 0.0,
+                                        joinRight ? 1.0 - smoothstep(halfBar - openingAA, halfBar + openingAA, 1.0 - relative) : 0.0);
+                    float transom = 1.0 - smoothstep(0.022 - openingAA, 0.022 + openingAA, abs(y - 1.50));
+                    float windowFrame = saturate(max(max(edge, mullion), transom));
+
+                    // Cam: yukarı doğru açılan renk, çapraz parlama ve üst kasanın gölgesi.
+                    float glassHeight = saturate((y - sillTop) / (windowTop - sillTop));
+                    float3 glass = _GlassColor.rgb * lerp(0.78, 1.32, glassHeight);
+                    float shineCoord = frac((input.wallCoord + y * 0.55) * 0.9);
+                    float shine = (1.0 - smoothstep(0.04 - openingAA, 0.04 + openingAA, abs(shineCoord - 0.42))) +
+                                  0.5 * (1.0 - smoothstep(0.012 - openingAA, 0.012 + openingAA, abs(shineCoord - 0.52)));
+                    glass += shine * 0.16;
+                    glass *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.12, windowTop - frameWidth - y));
+                    color = lerp(color, lerp(glass, frameWood * 1.1, windowFrame), inWindow);
+
+                    // Denizlik (pervaz) ve altındaki gölge.
+                    float sillLeft = left - 0.05;
+                    float sillRight = right + 0.05;
+                    float sillBottom = sillTop - 0.065;
+                    float sillOutside = max(max(sillLeft - relative, relative - sillRight),
+                                            max(sillBottom - y, y - sillTop));
+                    float sill = 1.0 - smoothstep(-openingAA, openingAA, sillOutside);
+                    float underSill = step(sillLeft, relative) * step(relative, sillRight) * step(y, sillBottom) *
+                                      (1.0 - smoothstep(0.0, 0.07, sillBottom - y));
+                    color *= 1.0 - 0.22 * underSill;
+                    color = lerp(color, float3(0.86, 0.83, 0.76) * lerp(0.82, 1.0, saturate((y - sillBottom) / 0.065)), sill);
+                }
 
                 float faceLight = 0.87 + abs(input.face.y) * 0.13;
                 color *= faceLight;
