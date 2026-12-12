@@ -299,6 +299,7 @@ var MK = window.MK || (window.MK = {});
 
   // ---------------- Duvarlar (yükseklik 112) ----------------
   MK.WALLS = {
+    siva: { name: "Sıva ve ceviz lambri", price: 0 },
     cini: { name: "Mavi çini", price: 0 },
     yesil: { name: "Yeşil lambri", price: 180 },
     tugla: { name: "Tuğla", price: 250 },
@@ -325,7 +326,17 @@ var MK = window.MK || (window.MK = {});
       R(c, x0, 10, w, 58, "#efe3c8");
       for (let k = 0; k < w / 3; k++) R(c, x0 + Math.floor(hash(k, 1) * w), 12 + Math.floor(hash(k, 2) * 54), 2, 1, "#e5d6b6");
       R(c, x0, 10, w, 3, "#dccdaf");
-      if (kind === "yesil") {
+      if (kind === "siva") {
+        // Unity'deki duvar: krem sıva, altında çerçeveli ceviz lambri, üstünde pervaz
+        R(c, x0, 58, w, B - 58, "#5a361f");
+        for (let x = x0; x < x0 + w; x += 32) {
+          R(c, x, 58, 1, B - 58, "#3a2214"); R(c, x + 1, 58, 1, B - 58, "#6e4528");
+          R(c, x + 5, 66, 22, B - 72, "#4a2c18"); R(c, x + 6, 67, 20, B - 74, "#623c22");
+          R(c, x + 6, 67, 20, 1, "#7a4c2c"); R(c, x + 6, 67, 1, B - 74, "#74482a"); R(c, x + 6, B - 8, 20, 1, "#3e2414");
+          for (let k = 0; k < 4; k++) R(c, x + 9 + Math.floor(hash(x, k) * 14), 70 + Math.floor(hash(k, x) * (B - 80)), 1, 6, "#57341d");
+        }
+        R(c, x0, 56, w, 4, "#3a2214"); R(c, x0, 56, w, 1, "#7a4c2c"); R(c, x0, 60, w, 1, "#2a180e");
+      } else if (kind === "yesil") {
         const ph = B - 76;
         R(c, x0, 66, w, B - 66, "#2f6b45");
         for (let x = x0; x < x0 + w; x += 16) { R(c, x, 66, 1, B - 66, "#1f4f33"); R(c, x + 1, 68, 1, B - 68, "#3f7f57"); R(c, x + 4, 72, 9, ph, "#2a6140"); R(c, x + 4, 72, 9, 1, "#1f4f33"); R(c, x + 4, 71 + ph, 9, 1, "#3f7f57"); }
@@ -703,6 +714,23 @@ var MK = window.MK || (window.MK = {});
     R(c, x, y + 16, 64, 14, "#6b4226"); R(c, x, y + 16, 64, 1, "#3e2616");
     for (let i = 0; i < 2; i++) { R(c, x + 4 + i * 30, y + 18, 26, 10, "#5a361e"); R(c, x + 5 + i * 30, y + 19, 24, 1, "#7a4e30"); R(c, x + 15 + i * 30, y + 22, 4, 2, "#c9a24a"); }
   }
+  // Çelik çay ocağı (üstten): kazan + üstünde iki demlik + yanda musluk
+  function celikOcak(c, x, y, t) {
+    const st = ["#9aa4aa", "#c9d1d6", "#eef2f4", "#ffffff", "#d6dde1", "#b5bfc5", "#8d979d"];
+    R(c, x - 1, y + 9, 34, 25, INK);
+    for (let xx = 0; xx < 32; xx++) R(c, x + xx, y + 10, 1, 23, st[Math.min(6, Math.floor(xx / 32 * 7))]);
+    R(c, x, y + 13, 32, 1, "#8d979d"); R(c, x, y + 29, 32, 1, "#8d979d");
+    R(c, x + 2, y + 15, 2, 12, INK); R(c, x + 2, y + 21, 2, 6, "#7fbcd6");
+    R(c, x + 13, y + 17, 7, 7, INK); R(c, x + 14, y + 18, 5, 5, "#fbfbf6"); R(c, x + 16, y + 19, 2, 1, "#c0282c");
+    R(c, x + 24, y + 17, 4, 4, "#c0282c");
+    R(c, x - 5, y + 12, 6, 3, INK); R(c, x - 5, y + 12, 3, 7, INK); R(c, x - 4, y + 13, 4, 1, "#c9d1d6");
+    for (let i = 0; i < 2; i++) {
+      const dx = x + 3 + i * 15;
+      R(c, dx - 1, y, 12, 10, INK); R(c, dx, y + 1, 10, 9, "#d6dde1"); R(c, dx, y + 1, 3, 9, "#ffffff"); R(c, dx + 7, y + 1, 3, 9, "#aab4ba");
+      R(c, dx + 3, y - 2, 4, 3, "#1e1e1e"); R(c, dx + 10, y + 2, 2, 6, "#1e1e1e"); R(c, dx - 3, y + 3, 3, 2, "#c9d1d6");
+      const k = (t * 0.7 + i * 0.5) % 1; c.fillStyle = `rgba(255,255,255,${0.6 * (1 - k)})`; c.fillRect(dx + 4 + Math.round(Math.sin(t * 3 + i)), y - 5 - Math.round(k * 12), 2, 3);
+    }
+  }
   function semaver(c, x, y, t) {
     const pal = ["#5e2a12", "#8f4420", "#c2733c", "#eaa46a", "#f6c08c", "#c2733c", "#7a3818"];
     R(c, x + 2, y + 30, 18, 4, INK); R(c, x + 3, y + 30, 16, 3, "#4e2410");
@@ -723,7 +751,7 @@ var MK = window.MK || (window.MK = {});
   MK.drawStation = function (c, kind, x, y, t) {
     if (kind === "cay") {
       counterBase(c, x, y, "#c9c2b5");
-      semaver(c, x + 4, y - 26, t);
+      if (MK.CFG && MK.CFG.cayV2) celikOcak(c, x + 2, y - 26, t); else semaver(c, x + 4, y - 26, t);
       R(c, x + 32, y - 4, 28, 16, INK); R(c, x + 33, y - 3, 26, 14, "#b9c2c6"); R(c, x + 33, y - 3, 26, 2, "#e6eef0");
       const g = MK.icon("cay", "Tavşan kanı");
       c.drawImage(g, x + 30, y - 12, 18, 17); c.drawImage(g, x + 44, y - 12, 18, 17); c.drawImage(g, x + 37, y - 4, 18, 17);
@@ -765,7 +793,7 @@ var MK = window.MK || (window.MK = {});
   };
 
   // Konuşma balonu + sabır çubuğu
-  MK.drawBubble = function (c, x, y, kind, variant, patience, hot) {
+  MK.drawBubble = function (c, x, y, kind, variant, patience, hot, seker) {
     const ic = MK.icon(kind, variant), w = ic.width + 10, h = ic.height + 8;
     const bx = Math.round(x - w / 2), by = Math.round(y - h - 8), fill = hot ? "#fff1b8" : "#fbf8f2";
     R(c, bx, by - 2, w, h + 4, INK); R(c, bx - 2, by, w + 4, h, INK);
@@ -773,6 +801,7 @@ var MK = window.MK || (window.MK = {});
     R(c, bx + 1, by + h - 2, w - 2, 2, hot ? "#f0d98a" : "#e4dccb");
     R(c, x - 3, by + h + 1, 7, 2, INK); R(c, x - 2, by + h + 1, 5, 1, fill); R(c, x - 1, by + h + 3, 3, 2, INK); R(c, x, by + h + 2, 1, 1, fill);
     c.drawImage(ic, bx + 5, by + 3);
+    for (let i = 0; i < (seker || 0); i++) { const sx = bx + w - 8 - i * 6, sy = by + h - 8; R(c, sx - 1, sy - 1, 6, 6, INK); R(c, sx, sy, 4, 4, "#ffffff"); R(c, sx + 3, sy + 1, 1, 3, "#d8d0c2"); }
     if (patience != null) {
       R(c, bx, by - 9, w, 5, INK);
       const col = patience > 0.5 ? "#5fbf5a" : patience > 0.25 ? "#e8b33a" : "#d9452f";

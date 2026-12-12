@@ -10,6 +10,15 @@ var MK = window.MK || (window.MK = {});
     walkSpeed: 80, workerSpeed: 150,
     price: { cay: 10, tost: 35 }, tipPerStar: { cay: 3, tost: 7 },
     teaChance: 0.62, dropSlots: 2,
+    // Çay ocağı (yeni çay mantığı). cayV2: false yapılırsa eski tek dokunuşlu çay döner.
+    // kapasite: demlikteki dem (bardak başına ~0.3 → ~12 bardak), demleme: sn, taze/bayat: demlendikten sonra geçen sn eşikleri,
+    // seker: sipariş olasılıkları [şekersiz, 1, 2], bayatKoyu: bayat demin rengi koyulaştırması
+    cayV2: true,
+    // demlik: ocaktaki açık demlik sayısı (ocakta 4 yuva var, kalanlar ileride açılır). kapasite: demlik başına dem (~0.3/bardak).
+    // Kazan: su (0..1), suBardak: bardaktaki suyun kazandan eksilttiği pay; eklenen su soguk derecesindedir (karışınca kazan soğur), isinma derece/sn ile kaynar.
+    // ilik: bu derecenin altında akan su "ılık" sayılır.
+    cay: { demlik: 2, yuva: 4, kapasite: 2.4, demleme: 8, taze: 45, bayat: 80, seker: [0.4, 0.35, 0.25], dinlenmisKoyu: 0.02, bayatKoyu: 0.06, bos: 0.12,
+      suBardak: 0.1, soguk: 20, isinma: 6, ilik: 90, suBos: 0.04 },
     parcelCost: [20, 1], // parsel (1x1 kare) fiyatı: 20 + başlangıçtaki 144 parselden sonraki her parsel için +1
     tableCost: 220, startMoney: 120,
     // Kir: saniyede artış (oturan sandalyesi, masası, yürüyen), yemekte dökülme [olasılık, miktar], görünme eşiği, sabır cezası
@@ -87,7 +96,7 @@ var MK = window.MK || (window.MK = {});
 
   function freshSave() {
     const s = {
-      v: 4, money: CFG.startMoney, day: 1, lastStars: 0, itibar: 0, floor: "parke", wall: "cini", parcels: {}, dirt: {},
+      v: 4, money: CFG.startMoney, day: 1, lastStars: 0, itibar: 0, floor: "parke", wall: "siva", parcels: {}, dirt: {},
       owned: { parke: 1, cini: 1, kirmizi: 1, yok: 1, ahsap: 1, "c-ahsap": 1, "w-hat": 1 },
       wallDeco: defaultDeco(), tables: [], chairs: [], carpets: [], plants: [],
     };
@@ -126,7 +135,7 @@ var MK = window.MK || (window.MK = {});
   MK.resetSave = function () { G.save = freshSave(); bindStations(G.save); MK.store(); resetDay(); G.version++; };
 
   function resetDay() {
-    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, wasted: 0, cleaned: 0, itibarDay: 0, turned: 0 });
+    Object.assign(G, { phase: "prep", time: 0, nextSpawn: 2, customers: [], served: 0, angry: 0, earned: 0, tips: 0, nextId: 1, drops: {}, cay: null, wasted: 0, cleaned: 0, itibarDay: 0, turned: 0 });
     G.worker = { x: FX + 5 * T + 16, y: FY + 3 * T + 22, dir: "down", walk: 0, hand: null, path: null, then: null };
     rebuildGrid();
   }
@@ -218,7 +227,7 @@ var MK = window.MK || (window.MK = {});
   // --- Müşteriler ---
   const rand = (a, b) => a + Math.random() * (b - a);
   function newOrder() {
-    if (Math.random() < CFG.teaChance) return { kind: "cay", variant: TEA[Math.floor(Math.random() * 3)].name };
+    if (Math.random() < CFG.teaChance) return { kind: "cay", variant: TEA[Math.floor(Math.random() * 3)].name, seker: MK.randomSeker() };
     const v = Object.keys(TOST); return { kind: "tost", variant: v[Math.floor(Math.random() * v.length)] };
   }
   function spawnGroup() {
@@ -445,6 +454,7 @@ var MK = window.MK || (window.MK = {});
     if (tg.type === "kir") return w.hand ? "Elin dolu" : "Temizle";
     if (!w.hand && dl.length) return "Al: " + MK.itemName(dl[dl.length - 1]);
     if (tg.type === "station" && G.phase === "prep") return tg.st.kind === "cay" ? "Çay dene" : "Tost dene";
+    if (tg.type === "station" && tg.st.kind === "cay" && CFG.cayV2 && !w.hand && G.phase !== "prep") { const d = MK.cayDurum(); if (d.bos) return d.brewing ? "Demleniyor " + Math.ceil(d.brewLeft) : "Çay demle"; }
     if (tg.type === "station") return w.hand ? "Elin dolu" : tg.st.kind === "cay" ? "Çay doldur" : "Tost yap";
     const waiting = G.customers.filter(c => c.table === tg.index && c.state === "wait");
     if (w.hand && waiting.some(c => matches(c, w.hand))) return "Servis et";
@@ -459,7 +469,7 @@ var MK = window.MK || (window.MK = {});
     }
     if (G.phase === "prep" && tg.type === "station") { // dükkân kapalıyken: deneme siparişi, sonuç sayılmaz
       const v = tg.st.kind === "cay" ? TEA[Math.floor(Math.random() * 3)].name : Object.keys(TOST)[Math.floor(Math.random() * 3)];
-      (tg.st.kind === "cay" ? MK.Cay : MK.Tost).open({ table: "deneme", variant: v, practice: true }, stars => {
+      (tg.st.kind === "cay" ? MK.Cay : MK.Tost).open({ table: "deneme", variant: v, practice: true, seker: MK.randomSeker() }, stars => {
         if (stars != null) MK.toast(`Deneme: ${v} ${tg.st.kind === "cay" ? "çay" : "tost"} · ${"★".repeat(stars) || "yıldız yok"}`);
       });
       return;
@@ -469,11 +479,15 @@ var MK = window.MK || (window.MK = {});
     if (!w.hand && dl.length) { w.hand = dl.pop(); MK.toast(MK.itemName(w.hand) + " alındı"); return; }
     if (tg.type === "station") {
       if (w.hand) { MK.toast("Elin dolu · Q bırak, X çöpe at"); return; }
+      if (tg.st.kind === "cay" && CFG.cayV2) {
+        const d = MK.cayDurum();
+        if (d.bos) { if (!MK.cayDemle()) MK.toast(`Çay demleniyor · ${Math.ceil(d.brewLeft)} sn kaldı`); return; }
+      }
       const c = MK.waitingOrders().find(c => c.order.kind === tg.st.kind && !c.claimed);
       if (!c) { MK.toast(tg.st.kind === "cay" ? "Bekleyen çay siparişi yok" : "Bekleyen tost siparişi yok"); return; }
       c.claimed = true;
-      const done = stars => { if (stars == null) { c.claimed = false; return; } w.hand = { kind: c.order.kind, variant: c.order.variant, stars, cid: c.id }; };
-      (tg.st.kind === "cay" ? MK.Cay : MK.Tost).open({ table: c.table + 1, variant: c.order.variant }, done);
+      const done = stars => { if (stars == null) { c.claimed = false; return; } w.hand = { kind: c.order.kind, variant: c.order.variant, seker: c.order.seker, stars, cid: c.id }; };
+      (tg.st.kind === "cay" ? MK.Cay : MK.Tost).open({ table: c.table + 1, variant: c.order.variant, seker: c.order.seker }, done);
       return;
     }
     if (!w.hand) { MK.toast("Masa " + (tg.index + 1)); return; }
@@ -506,6 +520,62 @@ var MK = window.MK || (window.MK = {});
   };
 
   // --- Gün ---
+  // --- Çay ocağı: kazan (su + ısı) ve üstünde demlikler (her birinin stoğu ve tazeliği ayrı) ---
+  MK.randomSeker = () => { if (!CFG.cayV2) return 0; const p = CFG.cay.seker, r = Math.random(); return r < p[0] ? 0 : r < p[0] + p[1] ? 1 : 2; };
+  const freshDemlik = () => ({ level: CFG.cay.kapasite, age: 0, brew: 0 });
+  MK.freshCay = () => ({ d: Array.from({ length: CFG.cay.demlik }, freshDemlik), su: 1, isi: 100 });
+  const ocak = () => G.cay || (G.cay = MK.freshCay());
+  MK.demlikDurum = function (k, i) {
+    const o = k.d[i], C = CFG.cay, stage = o.age < C.taze ? "taze" : o.age < C.bayat ? "dinlenmis" : "bayat";
+    return { i, level: o.level, bardak: Math.floor(o.level / 0.3 + 0.01), brewing: o.brew > 0, brewLeft: o.brew, age: o.age, stage,
+      bos: o.brew <= 0 && o.level < C.bos, hazir: o.brew <= 0 && o.level >= C.bos,
+      koyu: stage === "bayat" ? C.bayatKoyu : stage === "dinlenmis" ? C.dinlenmisKoyu : 0, ad: { taze: "Taze", dinlenmis: "Dinlenmiş", bayat: "Bayat" }[stage] };
+  };
+  // Genel durum: hazır demlik var mı, demlenen var mı, kazan
+  MK.cayDurum = function () {
+    const k = ocak(), d = k.d.map((_, i) => MK.demlikDurum(k, i));
+    const best = d.filter(x => x.hazir).sort((a, b) => (a.stage === "bayat") - (b.stage === "bayat") || a.age - b.age)[0] || null;
+    return { demlik: d, best, hazir: d.filter(x => x.hazir).length, brewing: d.some(x => x.brewing), bos: !d.some(x => x.hazir),
+      brewLeft: Math.min(...d.filter(x => x.brewing).map(x => x.brewLeft), 99), su: k.su, isi: k.isi, kaynar: k.isi >= CFG.cay.ilik };
+  };
+  // Demle: i verilirse o demlik (içindeki eski dem dökülür), verilmezse boş olan bütün demlikler
+  MK.cayDemle = function (i, k = ocak(), quiet) {
+    const list = i == null ? k.d.map((o, j) => j).filter(j => k.d[j].brew <= 0 && k.d[j].level < CFG.cay.bos) : [i];
+    let n = 0;
+    for (const j of list) { const o = k.d[j]; if (!o || o.brew > 0) continue; o.level = 0; o.age = 0; o.brew = CFG.cay.demleme; n++; }
+    if (n && !quiet) MK.toast(n > 1 ? `${n} demlik demleniyor · ${CFG.cay.demleme} sn` : `Demlik ${list[0] + 1} demleniyor · ${CFG.cay.demleme} sn`);
+    return n > 0;
+  };
+  MK.suEkle = function (k = ocak(), quiet) {
+    if (k.su > 0.95) { if (!quiet) MK.toast("Kazan zaten dolu"); return false; }
+    const add = 1 - k.su; k.isi = k.su * k.isi + add * CFG.cay.soguk; k.su = 1; // soğuk su karışınca kazan soğur
+    if (!quiet) MK.toast("Kazana su eklendi · ısınıyor"); return true;
+  };
+  function updateCay(dt) {
+    if (!CFG.cayV2) return;
+    const k = ocak(), open = G.phase === "open" || G.phase === "closing";
+    for (const o of k.d) {
+      if (o.brew > 0) { o.brew -= dt; if (o.brew <= 0) { o.brew = 0; o.level = CFG.cay.kapasite; o.age = 0; MK.toast("Çay demlendi"); } }
+      else if (open) o.age += dt;
+    }
+    if (k.isi < 100) k.isi = Math.min(100, k.isi + CFG.cay.isinma * dt);
+  }
+  // Ocak göstergesi (salonda, istasyonun üstünde): dem çubuğu, tazelik rengi, demlenirken buhar
+  MK.drawCayDurum = function (c, X, Y, t) {
+    if (!CFG.cayV2) return;
+    const d = MK.cayDurum(), n = d.demlik.length, bw = 6, gap = 3, w = n * bw + (n - 1) * gap, x0 = Math.round(X - w / 2), y = Math.round(Y);
+    d.demlik.forEach((o, i) => {
+      const x = x0 + i * (bw + gap); R(c, x - 1, y - 11, bw + 2, 14, "#2a1a12"); R(c, x, y - 10, bw, 12, "#3a2a20");
+      if (o.brewing) {
+        const p = 1 - o.brewLeft / CFG.cay.demleme, h = Math.round(12 * p); R(c, x, y + 2 - h, bw, h, "#6fb6d8");
+        const q = (t * 0.8 + i * 0.3) % 1; c.fillStyle = `rgba(255,255,255,${0.7 * (1 - q)})`; c.fillRect(x + 2, y - 14 - q * 12, 2, 3);
+      } else {
+        const h = Math.round(12 * o.level / CFG.cay.kapasite); R(c, x, y + 2 - h, bw, h, { taze: "#6fbf5a", dinlenmis: "#e0b040", bayat: "#9a5a2a" }[o.stage]);
+      }
+    });
+    const warn = d.bos && !d.brewing || d.su < 0.2 || !d.kaynar;
+    if (warn && Math.floor(t * 3) % 2) { const x = x0 + w + 4; R(c, x, y - 11, 5, 11, "#2a1a12"); R(c, x + 1, y - 10, 3, 6, d.bos ? "#e0503c" : "#6fb6d8"); R(c, x + 1, y - 3, 3, 2, d.bos ? "#e0503c" : "#6fb6d8"); }
+  };
   MK.openShop = function () { if (G.phase !== "prep") return; G.phase = "open"; G.time = CFG.dayLength; G.nextSpawn = 1.5; };
   MK.update = function (dt) {
     if (G.phase === "open") {
@@ -514,7 +584,7 @@ var MK = window.MK || (window.MK = {});
       if (G.time <= 0) { G.time = 0; G.phase = "closing"; }
     }
     if (G.phase === "closing" && !G.customers.length) endDay();
-    updateCustomers(dt); updateWorker(dt);
+    updateCay(dt); updateCustomers(dt); updateWorker(dt);
   };
   function endDay() {
     const total = G.served + G.angry, ratio = total ? G.served / total : 0;
@@ -535,7 +605,7 @@ var MK = window.MK || (window.MK = {});
   // --- Duvarlar: perspektifli kutu görünümü ---
   // Arka duvar yukarı doğru genişleyen yamuk; yan duvarlar arka duvarın dokusuyla eğik yüzey; önde alçak kesik duvar.
   const WD = MK.WALL_DEPTH = 56, WH = MK.WALL_H, FRONT_H = 18;
-  const CAPS = { cini: "#e9dcc0", yesil: "#e4d8bc", tugla: "#d8c4a4" };
+  const CAPS = { siva: "#4a2c18", cini: "#e9dcc0", yesil: "#e4d8bc", tugla: "#d8c4a4" };
   const INK = "#2a1a12";
   function wallStrip(kind, L, wins) {
     const cv = MK.makeCanvas(L, WH), x = cv.getContext("2d");
@@ -654,6 +724,7 @@ var MK = window.MK || (window.MK = {});
     MK.STATIONS.forEach(st => list.push({ y: FY + (st.row + 1) * T, f: () => {
       const x = FX + st.col * T, y = FY + st.row * T;
       MK.drawStation(c, st.kind, x, y, now);
+      if (st.kind === "cay") MK.drawCayDurum(c, x + 34, y - 30, now);
       drops("s" + st.kind).forEach((it, i) => drawItem(c, it, x + 2 + i * 30, y - 4));
     } }));
     const TOFF = [{ r: [1, -6], l: [11, -6], d: [4, -13], u: [4, 0] }, { r: [-2, 4], l: [12, 4], d: [5, -8], u: [5, 14] }];
@@ -708,7 +779,7 @@ var MK = window.MK || (window.MK = {});
       if (cu.state !== "wait") continue;
       const [sc, sr] = seatTile(cu), top = { r: -7, l: -7, d: -9, u: -11 }[G.save.chairs[cu.seat].dir] - Math.round(26 * (MK.PERSON_SCALE - 1));
       const hot = w.hand && matches(cu, w.hand);
-      MK.drawBubble(c, FX + sc * T + 16, FY + sr * T + top, cu.order.kind, cu.order.variant, cu.patience, hot);
+      MK.drawBubble(c, FX + sc * T + 16, FY + sr * T + top, cu.order.kind, cu.order.variant, cu.patience, hot, cu.order.seker);
     }
     if (overlay) overlay(c);
   };
