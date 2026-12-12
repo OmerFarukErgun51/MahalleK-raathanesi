@@ -17,6 +17,9 @@ namespace Mahalle
         [SerializeField] private Sprite[] walkDown = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite[] walkRight = System.Array.Empty<Sprite>();
         [SerializeField] private Sprite[] walkUp = System.Array.Empty<Sprite>();
+        [SerializeField] private Sprite sitFrontRight;
+        [SerializeField] private Sprite sitFrontLeft;
+        [SerializeField] private Sprite sitBackRight;
         [SerializeField, Min(0.1f)] private float moveSpeed = 3.2f;
         [SerializeField, Min(0.01f)] private float radius = 0.16f;
 
@@ -28,6 +31,9 @@ namespace Mahalle
         private float idleShadowTop;
         private bool wasInside;
         private List<BoxCollider> obstacles;
+        private MapSurfaceSelection map;
+
+        internal float BodyRadius => radius;
 
         private void Awake()
         {
@@ -45,6 +51,9 @@ namespace Mahalle
             var furniture = FindAnyObjectByType<ShopFurniturePlacement>();
             if (furniture != null)
                 obstacles.AddRange(furniture.GetComponentsInChildren<BoxCollider>());
+            map = FindAnyObjectByType<MapSurfaceSelection>();
+            foreach (var door in FindObjectsByType<ShopDoor>())
+                if (door.LeafBlocker != null) AddObstacle(door.LeafBlocker);
         }
 
         internal void AddObstacle(BoxCollider collider)
@@ -58,16 +67,86 @@ namespace Mahalle
 
         internal bool OverlapsParcel(Vector3 center)
         {
-            Vector3 offset = transform.position - center;
-            return Mathf.Abs(offset.x) < 0.5f + radius && Mathf.Abs(offset.y) < 0.5f + radius;
+            float clearance = 0.5f + radius - 0.001f;
+            return Mathf.Abs(transform.position.x - center.x) < clearance &&
+                   Mathf.Abs(transform.position.y - center.y) < clearance;
         }
 
         private void Update()
         {
+            if (map != null && map.TeaOpen)
+                return;
+            if (Application.isFocused && Input.GetKeyDown(KeyCode.E))
+            {
+                if (map != null && map.TryUseTea(transform.position))
+                    return;
+                map?.NearestDoor(transform.position)?.TryToggle(transform.position);
+            }
+
             Vector2 input = Application.isFocused
                 ? new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"))
                 : Vector2.zero;
             Step(input, Time.deltaTime);
+        }
+
+        internal Sprite CustomerPose(Vector3 travel, float distance, int? seatedDirection, out bool flip)
+        {
+            if (seatedDirection is int seat)
+            {
+                flip = seat == 1;
+                return seat switch { 0 or 1 => sitBackRight, 2 => sitFrontLeft, _ => sitFrontRight };
+            }
+
+            float horizontal = Vector3.Dot(view.transform.right, travel);
+            float vertical = Vector3.Dot(view.transform.up, travel);
+            bool sideways = Mathf.Abs(horizontal) > Mathf.Abs(vertical) * 1.8f;
+            flip = sideways && horizontal < 0;
+            Sprite[] frames = sideways ? walkRight : vertical > 0 ? walkUp : walkDown;
+            return frames.Length == 0 ? frontIdle : frames[Mathf.FloorToInt(distance / .9f * frames.Length) % frames.Length];
+        }
+
+        private bool CanStandAt(Vector3 position)
+        {
+            foreach (BoxCollider obstacle in obstacles)
+            {
+                if (obstacle == null || !obstacle.enabled || !obstacle.gameObject.activeInHierarchy)
+                    continue;
+
+                Bounds footprint = obstacle.bounds;
+                if (Mathf.Abs(position.x - footprint.center.x) < footprint.extents.x + radius - 0.001f &&
+                    Mathf.Abs(position.y - footprint.center.y) < footprint.extents.y + radius - 0.001f)
+                    return false;
+            }
+            return true;
+        }
+
+        internal void KeepSpawnClear(Grid grid)
+        {
+            Vector3 spawn = transform.position;
+            if (CanStandAt(spawn) || grid == null || walkableGround == null)
+                return;
+
+            Vector3Int cell = grid.WorldToCell(spawn);
+            Bounds map = walkableGround.bounds;
+            int searchLimit = Mathf.CeilToInt(Mathf.Max(map.size.x, map.size.y));
+            for (int distance = 1; distance <= searchLimit; distance++)
+            {
+                for (int y = -distance; y <= distance; y++)
+                for (int x = -distance; x <= distance; x++)
+                {
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != distance)
+                        continue;
+
+                    Vector3 candidate = grid.GetCellCenterWorld(cell + new Vector3Int(x, y, 0));
+                    candidate.z = spawn.z;
+                    if (candidate.x < map.min.x + radius || candidate.x > map.max.x - radius ||
+                        candidate.y < map.min.y + radius || candidate.y > map.max.y - radius || !CanStandAt(candidate))
+                        continue;
+
+                    transform.position = candidate;
+                    return;
+                }
+            }
         }
 
         private void Step(Vector2 input, float deltaTime)
@@ -153,8 +232,16 @@ namespace Mahalle
                 next = frames[index] != null ? frames[index] : frontIdle;
             }
 
-            spriteRenderer.flipX = facing == Direction.Left;
-            bool inside = shopFloor != null && shopFloor.bounds.Contains(transform.position);
+            SetPose(next, facing == Direction.Left);
+        }
+
+        private void SetPose(Sprite next, bool flip)
+        {
+            spriteRenderer.flipX = flip;
+            Vector3 groundPoint = transform.position;
+            if (shopFloor != null)
+                groundPoint.z = shopFloor.bounds.center.z;
+            bool inside = shopFloor != null && shopFloor.bounds.Contains(groundPoint);
             if (spriteRenderer.sprite == next && inside == wasInside && properties != null)
                 return;
 

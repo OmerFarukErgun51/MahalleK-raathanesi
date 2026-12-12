@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "Ada\xE7ay\u0131 Kuma\u015F\u0131"
+  m_Name: "Has\u0131r Oturak"
   m_Shader: {fileID: 4800000, guid: 72acb07343f24ea5999e7933c9352d44, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -22,15 +22,12 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs:
-    - _WoodTex:
-        m_Texture: {fileID: 2800000, guid: d464fcc845e040e0a6b6589bcc6c911e, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
+    m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Fabric: 1
+    - _Polish: 0
+    - _WovenSeat: 1
     m_Colors:
-    - _Tint: {r: 0.39, g: 0.53, b: 0.35, a: 1}
+    - _Tint: {r: 0.7, g: 0.52, b: 0.29, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -11,6 +11,8 @@ Shader "Mahalle/Kiraathane Duvarı"
         [HideInInspector] _WallPaint ("Bölüm Renkleri", 2D) = "white" {}
         [HideInInspector] _HasWallPaint ("Bölüm Rengi Var", Float) = 0
         [HideInInspector] _CornerJoin ("Köşe Birleşimi", Float) = 0
+        [HideInInspector] _DoorMask ("Kapı Boşlukları", 2D) = "black" {}
+        [HideInInspector] _CrownStart ("Üst Çıta Alt Sınırı", Float) = 0.944
     }
 
     SubShader
@@ -33,6 +35,9 @@ Shader "Mahalle/Kiraathane Duvarı"
             sampler2D _WallPaint;
             float _HasWallPaint;
             float _CornerJoin;
+            sampler2D _DoorMask;
+            float _CrownStart;
+            float4 _MahalleLightCycle;
 
             struct Varyings
             {
@@ -78,6 +83,9 @@ Shader "Mahalle/Kiraathane Duvarı"
             {
                 float coord = clamp(input.wallCoord, 0.0, input.sectionCount - 0.0001);
                 float section = floor(coord);
+                // The wooden frame replaces the entire section, including its top face.
+                if (tex2Dlod(_DoorMask,float4((section+.5)/input.sectionCount,.5,0,0)).r > .5)
+                    clip(-1.0);
                 float relative = frac(coord);
                 float widthAA = max(fwidth(input.wallCoord), 0.001);
                 float heightAA = max(fwidth(input.height), 0.001);
@@ -149,7 +157,7 @@ Shader "Mahalle/Kiraathane Duvarı"
                 float lime = dot(tex2D(_PlasterTex, float2(input.along * 0.43, input.height * 0.85)).rgb,
                                   float3(0.25, 0.6, 0.15));
                 float trimShadow = 1.0 - smoothstep(0.0, 0.052,
-                    min(abs(input.height - 0.418), abs(0.944 - input.height)));
+                    min(abs(input.height - 0.418), abs(_CrownStart - input.height)));
                 float3 plaster = lerp(_PlasterColor.rgb, paint.rgb, tinted) *
                                  (0.98 + (lime - 0.83) * 0.82 - trimShadow * 0.12);
 
@@ -252,7 +260,7 @@ Shader "Mahalle/Kiraathane Duvarı"
                 float rail = smoothstep(0.36 - heightAA, 0.36 + heightAA, input.height) *
                              (1.0 - smoothstep(0.426 - heightAA, 0.426 + heightAA, input.height)) *
                              (pattern == 2.0 || pattern == 3.0 || pattern == 5.0 ? 0.0 : 1.0);
-                float topTrim = smoothstep(0.944 - heightAA, 0.944 + heightAA, input.height);
+                float topTrim = smoothstep(_CrownStart - heightAA, _CrownStart + heightAA, input.height);
                 float railGlint = smoothstep(0.39 - heightAA, 0.40 + heightAA, input.height);
                 float baseLight = lerp(0.73, 1.03, smoothstep(0.0, 0.055, input.height));
                 color = lerp(color, plinth * baseLight, baseboard);
@@ -262,6 +270,8 @@ Shader "Mahalle/Kiraathane Duvarı"
                 float faceLight = 0.87 + abs(input.face.y) * 0.13;
                 color *= faceLight;
                 color = lerp(color, float3(1.0, 0.84, 0.40), selected * (0.18 + max(sideEdge, verticalEdge) * 0.75));
+                color *= lerp(1.0, float3(1.08,.91,.75), _MahalleLightCycle.x);
+                color *= lerp(1.0, float3(.87,.74,.62), _MahalleLightCycle.y);
                 return fixed4(color, 1);
             }
             ENDCG

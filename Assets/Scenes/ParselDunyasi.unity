@@ -408,6 +408,9 @@ MonoBehaviour:
   - {fileID: 830346529031920531, guid: ba47b6a0a9db4c97ac0df0620353db5b, type: 3}
   - {fileID: 830346529031920532, guid: ba47b6a0a9db4c97ac0df0620353db5b, type: 3}
   - {fileID: 830346529031920533, guid: ba47b6a0a9db4c97ac0df0620353db5b, type: 3}
+  sitFrontRight: {fileID: 21300000, guid: 05b48787dc74428a9f778f1f9f9f2cdc, type: 3}
+  sitFrontLeft: {fileID: 21300000, guid: 5c955119c4084c3cb8021d0db4426742, type: 3}
+  sitBackRight: {fileID: 21300000, guid: c5a33b79a0914b76ac6d7a9dacf63e08, type: 3}
   moveSpeed: 3.2
   radius: 0.16
 --- !u!1 &500
@@ -514,6 +517,7 @@ GameObject:
   - component: {fileID: 522}
   - component: {fileID: 523}
   - component: {fileID: 524}
+  - component: {fileID: 525}
   - component: {fileID: 5201}
   - component: {fileID: 5202}
   - component: {fileID: 5203}
@@ -584,6 +588,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 402e402e824c45fea06f413cb2006f30, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Mahalle.ShopWallSurface
+--- !u!114 &525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a62b0ed3c694a17add36f2411ded215, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Mahalle.ShopDoor
+  wallSection: 8
+  wood: {fileID: 2100000, guid: 71933b9612d02d949a835210494dac76, type: 2}
 --- !u!65 &5201
 BoxCollider:
   m_ObjectHideFlags: 0

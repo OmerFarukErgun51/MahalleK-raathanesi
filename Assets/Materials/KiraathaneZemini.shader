@@ -6,6 +6,7 @@ Shader "Mahalle/Kiraathane Zemini"
         _GrainStrength ("Damar Belirginliği", Range(0, 1)) = 0.78
         [NoScaleOffset] _WoodTex ("Ahşap Damar Dokusu", 2D) = "gray" {}
         [HideInInspector] _SelectedParcelRect ("Seçili Parke Parseli", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _StoveOverlay ("Ocak alanı", Vector) = (0, 0, 0, 0)
         [HideInInspector] _FloorPaint ("Parsel Renkleri", 2D) = "black" {}
         [HideInInspector] _FloorPaintSize ("Boyalı Parsel Ölçüsü", Vector) = (0, 0, 0, 0)
     }
@@ -113,6 +114,8 @@ Shader "Mahalle/Kiraathane Zemini"
                                 0.28 * max(seams.x, seams.y));
             }
 
+            float4 _MahalleLightCycle;
+            float4 _StoveOverlay;
             fixed4 Frag(Varyings input) : SV_Target
             {
                 float2 floorSize = abs(float2(unity_ObjectToWorld._m00, unity_ObjectToWorld._m11));
@@ -208,6 +211,18 @@ Shader "Mahalle/Kiraathane Zemini"
                 float selected = _SelectedParcelRect.w * inTile.x * inTile.y;
                 float border = max(parcelLines.x, parcelLines.y);
                 wood = lerp(wood, float3(1.0, 0.84, 0.40), selected * (0.26 + 0.72 * border));
+                float2 lamp = abs(input.localPosition.xy) - float2(.23, .04);
+                lamp *= float2(3.2, 2.3);
+                float lightPool = exp2(-2.8 * dot(lamp,lamp));
+                wood *= lerp(1.0, float3(1.10,.92,.80), _MahalleLightCycle.x);
+                wood *= lerp(1.0, float3(.62,.64,.72) + lightPool * float3(.75,.53,.27), _MahalleLightCycle.y);
+                float2 area = input.worldXY - _StoveOverlay.xy;
+                float2 span = float2(_StoveOverlay.z, 3 - _StoveOverlay.z);
+                if (all(area >= 0) && all(area < span))
+                {
+                    float3 tint = _StoveOverlay.w > 0 ? float3(.4,.95,.62) : float3(1,.25,.16);
+                    wood = lerp(wood,tint,.35 + .5 * border);
+                }
                 return fixed4(wood, 1);
             }
             ENDCG

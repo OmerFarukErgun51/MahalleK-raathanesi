@@ -162,6 +162,7 @@ Shader "Mahalle/Parsel Zemini"
                 return lerp(color, curbColor, curb);
             }
 
+            float4 _MahalleLightCycle;
             fixed4 frag(Varyings input) : SV_Target
             {
                 float2 inShop = step(_ShopFloorRect.xy, input.worldXY) *
@@ -217,6 +218,8 @@ Shader "Mahalle/Parsel Zemini"
                     color = lerp(color, float3(1.0, 0.84, 0.40), selected * (0.25 + 0.72 * border));
                 }
 
+                color *= lerp(1.0, float3(1.08, .79, .61), _MahalleLightCycle.x);
+                color *= lerp(1.0, float3(.33, .43, .68), _MahalleLightCycle.y);
                 return fixed4(color, 1.0);
             }
             ENDCG

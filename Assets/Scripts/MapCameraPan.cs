@@ -31,7 +31,7 @@ namespace Mahalle
 
         private void LateUpdate()
         {
-            if (mapGround == null)
+            if (mapGround == null || (selection != null && selection.TeaOpen))
                 return;
 
             Vector2 pointer = Input.mousePosition;
