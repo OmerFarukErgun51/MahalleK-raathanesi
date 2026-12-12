@@ -2,6 +2,8 @@
 
 Piksel sanatlı 2D kıraathane işletme oyunu. Çay doldurma ve tost hazırlama gibi istasyon mini oyunlarını dekorasyon ve dükkân genişletmeyle birleştirir. Oyun **Unity**'de geliştiriliyor.
 
+[Geliştirme sırası ve deneme adımları](GELISTIRME.md)
+
 ## Unity 2D · Parsel zemini
 
 1. Bu proje klasörünü Unity Hub'a ekle ve Unity **6000.6.9f1** ile aç.
@@ -9,13 +11,31 @@ Piksel sanatlı 2D kıraathane işletme oyunu. Çay doldurma ve tost hazırlama 
 3. **Parsel Izgarası**, XY düzleminde 1×1 birimlik hücrelere sahip. Mahalle 96×76 parsel. Kamera, kıraathane arsasını ve sokağı 38° eğimli V açısıyla gösterir. Yollar 4 parsel genişliğindedir.
 4. **Assets → Materials → ParselZemini** malzemesinden çim, asfalt ve kaldırım renklerini değiştirebilirsin. Parsel sınırlarını görmek için **Parsel Çizgisi Genişliği** değerini artır.
 
-Kıraathane 36×24 parsellik çim arsanın üst köşesindedir. Dükkânın 12×8 adet 1×1 zemin parseli çimle aynı seviyededir. Play modunda sol alttan **Kaplama Dükkânı**'nı aç. Zemin veya Duvar sekmesindeki önizleme kartlarından bir kaplama seçip uygulamak istediğin parçalara sol tıkla. Zeminde desenli karo, altıgen karo, mermer, dama, mozaik ve hasır parke bulunur. Duvar seçenekleri arasında taş örgü, kemerli panel, tuğla, çıtalı ahşap, çizgili duvar kâğıdı ve seramik bulunur. **Varsayılan** seçiliyken tıklanan parça ilk görünümüne döner. Kaplamalar Play oturumu boyunca görünür. **Assets → Materials** altında üst duvar, sol duvar ve parkenin renkleri ve dokuları ayrı malzemelerden ayarlanır.
+Unity, **Game** önizlemesini pencereye otomatik sığdırır. Dükkâna yakınlaşmak için oyun alanında fare tekerleğini kullan.
+
+Kıraathane 36×24 parsellik çim arsanın üst köşesindedir. Dükkânın 12×8 adet 1×1 zemin parseli çimle aynı seviyededir. Play modunda sol alttan **Dekorasyon** menüsünü aç. Zemin veya Duvar sekmesindeki önizleme kartlarından bir kaplama seçip uygulamak istediğin parçalara sol tıkla. Zeminde desenli karo, altıgen karo, mermer, dama, mozaik ve hasır parke bulunur. Duvar seçenekleri arasında taş örgü, kemerli panel, tuğla, çıtalı ahşap, çizgili duvar kâğıdı ve seramik bulunur. **Varsayılan** seçiliyken tıklanan parça ilk görünümüne döner. **Assets → Materials** altında üst duvar, sol duvar ve parkenin renkleri ve dokuları ayrı malzemelerden ayarlanır.
 
 Arsanın kaldırımı üst ve sol duvarın dış kenarına kadar gelir. Ana karakterin önlük rengi ve gölge ışığı **Assets → Materials → AnaKarakter** malzemesinden ayarlanır.
 
 **Play** modunda **WASD** veya **ok tuşları** ana karakteri ekran yönlerine göre hareket ettirir. Dükkânın açık kenarlarından girip çıkabilirsin.
 
-**Mobilya** sekmesinden masa veya sandalye seçip dükkânın boş zemin parseline sol tıkla. Her mobilya bir 1×1 parsel kaplar. Katalog kartı veya yerleştirilmiş bir mobilya seçiliyken fare tekerleğiyle dört yön arasında dön. Taşımak için mobilyaya çift tıkla. Mobilya fareyi takip eder ve boş bir parsele tek tıklayınca oraya oturur. **Esc** taşımayı iptal eder. **Kaldır** ile mobilyayı kaldırabilirsin. Mobilyalar Play oturumu boyunca görünür.
+**Mobilya** sekmesinden masa veya sandalye seçip dükkânın boş zemin parseline sol tıkla. Masa ve sandalye 1×1, çay ocağı 2×1 parsel kaplar. Tekerlek ocağı da çevirir. Yeşil alan uygun, kırmızı alan dolu veya sınır dışıdır. Sandalyeyi fare tekerleğiyle parsel ızgarasının dört yönüne (−Y, −X, +Y, +X) döndürebilirsin. Taşımak için mobilyaya çift tıkla. Mobilya fareyi takip eder ve boş bir parsele tek tıklayınca oraya oturur. **Esc** taşımayı iptal eder. **Kaldır** ile mobilyayı kaldırabilirsin.
+
+Sandalyelere müşteriler oturur. İşletmeci ayakta servis yapar. Mobilyaya çift tıklayarak dükkânı açmadan taşıyabilir, sağ tıklayıp **Depoya kaldır** ile depoya koyabilirsin. Mobilya kataloğu depodaki adedi gösterir ve yerleştirme sırasında önce depodan kullanır. Zemin ve duvar kaplamaları, mobilya konumları ve depo otomatik olarak bu bilgisayara kaydedilir.
+
+**Mobilya** içinde masa ve ocak, oturma grubu ve oyun masaları ayrı listelenir. Bir model seçip aynı türden mevcut eşyaya tıklayarak görünümünü değiştirebilirsin. Okey, iskambil, tavla, bilardo ve karambol masaları şimdilik dekor amaçlıdır.
+
+**Kapılar** sekmesinden bir model seçip iki duvardan birine tıkla. Mevcut kapıya tıklarsan modeli değişir. En az bir giriş kalmalıdır. Yakındaki kapıyı **E** ile açıp kapatabilirsin.
+
+**Duvar Dekoru** sekmesinden bir askı, pano veya tablo seçip istediğin duvar bölümüne tıkla. Her bölüm bir eşya alır. **Kaldır** ile eşyayı kaldırınca duvar kaplaması korunur.
+
+## Unity'de çay servisi
+
+1. Boş dükkânda **Hazır düzen kur** ile iki masa, sekiz sandalye ve bir çay ocağı ekleyebilirsin. Mevcut dükkânda **Dekorasyon → Mobilya** bölümünden çay ocağı yerleştir. Sandalye bitişik masaya baksın. Kapıdan sandalyeye ve ocağa yol bırak.
+2. Servis kapalıyken ocağa yaklaşıp **E** ile pratik yapabilirsin. Deneme kasayı etkilemez. **Dükkânı aç** ile müşteri kabulü başlar.
+3. Sipariş gelince ocağa yaklaş ve **E** tuşuna bas. **D** ile dem, **S** ile su ekle. Ekrandaki düğmeleri de basılı tutabilirsin. Altın çizgi %86 doluluğu gösterir.
+4. **Enter** veya **Boşluk** ile sonucu gör. İkinci kez basarak tepsiye al. **Esc** hazırlamayı iptal eder. Masanın veya oturan müşterinin yanında **E** ile servis et.
+5. Müşteri çayını bitirince 10 TL ve yıldız başına 3 TL bahşiş öder. Kasa otomatik kaydedilir. **Servisi bitir** ile müşteri çıktıktan sonra tekrar dekorasyon yapabilirsin.
 
 ## Web prototipi
 
