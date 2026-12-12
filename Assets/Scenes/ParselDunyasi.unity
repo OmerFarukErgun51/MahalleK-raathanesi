@@ -526,6 +526,7 @@ GameObject:
   - component: {fileID: 5210}
   - component: {fileID: 5211}
   - component: {fileID: 5212}
+  - component: {fileID: 5250}
   m_Layer: 0
   m_Name: Üst Duvar
   m_TagString: Untagged
@@ -740,6 +741,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.083333333, y: 1, z: 1}
   m_Center: {x: 0.458333333, y: 0, z: 0}
+--- !u!114 &5250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ec7e91747954ab6bdf717f7445d51a2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Mahalle.ShopWallOpenings
+  doorSections: 0500000006000000
+  windowSections: 02000000030000000800000009000000
 --- !u!1 &530
 GameObject:
   m_ObjectHideFlags: 0

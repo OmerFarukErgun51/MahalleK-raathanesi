@@ -12,14 +12,12 @@ namespace Mahalle
         [SerializeField] private Renderer mapGround;
 
         private Camera view;
-        private MapSurfaceSelection selection;
         private bool dragging;
         private Vector2 previousPointer;
 
         private void OnEnable()
         {
             view = GetComponent<Camera>();
-            selection = mapGround != null ? mapGround.GetComponent<MapSurfaceSelection>() : null;
             dragging = false;
         }
 
@@ -37,8 +35,7 @@ namespace Mahalle
             Vector2 pointer = Input.mousePosition;
             bool pointerInside = view.pixelRect.Contains(pointer);
             float scroll = Input.mouseScrollDelta.y;
-            if (pointerInside && view.orthographic && scroll != 0f &&
-                (selection == null || !selection.RotateFurnitureWithScroll(scroll)))
+            if (pointerInside && view.orthographic && scroll != 0f)
                 Zoom(pointer, scroll);
 
             if (Input.GetMouseButtonDown(MiddleMouseButton))

@@ -77,6 +77,8 @@ namespace Mahalle
         private GUIStyle titleStyle;
         private GUIStyle detailStyle;
         private GUIStyle cardStyle;
+        private GUIStyle arrowStyle;
+        private const float RotateButtonSize = 44f;
 
         public Vector3Int? SelectedParcel { get; private set; }
         public Renderer SelectedShopSurface { get; private set; }
@@ -117,7 +119,9 @@ namespace Mahalle
             bool click = Input.GetMouseButtonDown(0);
             Vector2 pointer = Input.mousePosition;
             Vector2 guiPointer = new Vector2(pointer.x, Screen.height - pointer.y) / ShopScale;
-            bool overShop = (shopOpen ? PaintPanel : ShopButton).Contains(guiPointer);
+            bool overShop = (shopOpen ? PaintPanel : ShopButton).Contains(guiPointer) ||
+                            TryGetRotateButtons(out Rect rotateLeft, out Rect rotateRight) &&
+                            (rotateLeft.Contains(guiPointer) || rotateRight.Contains(guiPointer));
             if (click && overShop)
                 lastFurnitureClick = null;
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -306,19 +310,64 @@ namespace Mahalle
             }
         }
 
-        internal bool RotateFurnitureWithScroll(float scroll)
+        // Seçili mobilyanın tam üstündeki iki yuvarlak döndürme düğmesinin yeri (GUI koordinatında).
+        // Seçili, yerleştirilmiş bir mobilya yoksa ya da taşınıyorsa false döner.
+        private bool TryGetRotateButtons(out Rect left, out Rect right)
         {
-            if (!shopOpen || category != ShopCategory.Furniture || activeFinish == -1 ||
-                (!selectedFurniture.HasValue && !activeFinish.HasValue) || Input.GetMouseButton(2))
+            left = right = default;
+            if (!shopOpen || category != ShopCategory.Furniture || movingFurniture || activeFinish == -1 ||
+                view == null || furniture == null || selectedFurniture is not Vector3Int cell ||
+                !furniture.Placed.TryGetValue(cell, out BoxCollider item) || item == null)
                 return false;
 
-            int notches = Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(scroll)));
-            int delta = scroll > 0 ? notches : -notches;
-            furnitureDirection = ((furnitureDirection + delta) % 4 + 4) % 4;
+            Vector3 top = item.transform.position;
+            top.z = item.bounds.max.z;
+            Vector3 screen = view.WorldToScreenPoint(top);
+            if (screen.z <= 0f)
+                return false;
+
+            Vector2 anchor = new Vector2(screen.x, Screen.height - screen.y) / ShopScale;
+            float y = anchor.y - RotateButtonSize - 8f;
+            left = new Rect(anchor.x - RotateButtonSize - 5f, y, RotateButtonSize, RotateButtonSize);
+            right = new Rect(anchor.x + 5f, y, RotateButtonSize, RotateButtonSize);
+            return true;
+        }
+
+        private void DrawRotateButtons()
+        {
+            if (!TryGetRotateButtons(out Rect left, out Rect right))
+                return;
+            if (DrawRoundButton(left, "←"))
+                RotateFurniture(-1);
+            if (DrawRoundButton(right, "→"))
+                RotateFurniture(1);
+        }
+
+        private bool DrawRoundButton(Rect rect, string arrow)
+        {
+            arrowStyle ??= MakeLabel(26, FontStyle.Bold, TextAnchor.MiddleCenter);
+            bool hover = rect.Contains(Event.current.mousePosition);
+            float radius = rect.width * 0.5f;
+            Fill(new Rect(rect.x, rect.y + 2f, rect.width, rect.height), new Color(0f, 0f, 0f, 0.35f), radius);
+            Fill(rect, Ink, radius);
+            Rect inner = new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f);
+            Fill(inner, hover ? Color.Lerp(Gold, Color.white, 0.15f) : Gold, inner.width * 0.5f);
+            DrawLabel(new Rect(rect.x, rect.y - 2f, rect.width, rect.height), arrow, arrowStyle, Ink);
+            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        }
+
+        // Seçili mobilyayı ya da katalogda seçili kartı 90° döndürür.
+        // step: +1 saat yönüne, -1 saat yönünün tersine (bu kamera açısından bakınca).
+        private void RotateFurniture(int step)
+        {
+            if (!shopOpen || category != ShopCategory.Furniture || activeFinish == -1 ||
+                (!selectedFurniture.HasValue && !activeFinish.HasValue))
+                return;
+
+            furnitureDirection = ((furnitureDirection + step) % 4 + 4) % 4;
             if (selectedFurniture is Vector3Int cell)
                 furniture?.Rotate(cell, furnitureDirection);
             shopMessage = null;
-            return true;
         }
 
         private bool TryGetMapPoint(Vector2 pointer, out Ray ray, out float distance)
@@ -460,6 +509,7 @@ namespace Mahalle
             {
                 finishPreviews ??= Resources.Load<Texture2D>("KaplamaKatalogu");
                 DrawCatalog();
+                DrawRotateButtons();
             }
             else if (DrawControl(ShopButton, "Kaplama Dükkânı", Gold, Ink))
             {
@@ -545,8 +595,8 @@ namespace Mahalle
                 }
             }
 
-            DrawLabel(new Rect(17, 246, 300, 27), "Yön  " + FurnitureDirections[furnitureDirection] +
-                      "  ·  Tekerlekle döndür", detailStyle, Cream);
+            DrawLabel(new Rect(17, 246, 220, 27), "Yön  " + FurnitureDirections[furnitureDirection],
+                      detailStyle, Cream);
             Fill(new Rect(17, 282, 523, 1), Card);
             string hint = shopMessage ?? (movingFurniture ? "Bırakmak için boş parsele tıkla. Esc iptal eder." : activeFinish switch
             {
